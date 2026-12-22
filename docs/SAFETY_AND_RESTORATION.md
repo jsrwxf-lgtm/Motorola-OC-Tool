@@ -18,13 +18,15 @@ El UserService ejecuta scripts con `sh -c`, combina salida estándar/error, limi
 
 Los nombres de paquete se validan antes de incorporarlos a comandos. Los valores dinámicos de shell se entrecomillan. Las pruebas unitarias cubren la validación del paquete y casos de quoting con comillas/metacaracteres.
 
-## Sin snapshots ni rollback
+## Restauración manual
 
 La app no guarda una copia del estado previo y no hace rollback automático si un comando falla. Cada escritura requiere confirmación y muestra salida/código, pero el sistema puede aceptar solo parte de una secuencia.
 
 Reiniciar no revierte necesariamente los cambios. Ajustes `settings`, `device_config`, las listas ANGLE y overrides `wm size`/`wm density` pueden persistir. Algunas propiedades temporales y estados de servicio sí pueden volver a su valor inicial.
 
-La opción 8 restablece las claves `settings` y `device_config` usadas por la opción 1, normaliza los estados térmico/potencia/Doze, restablece `wm size` y `wm density`, y devuelve `persist.traced.enable` a `1`. No modifica ART ni Game Mode. Las listas ANGLE, que pertenecen a las funciones de juegos, se eliminan solo con confirmación aparte. Como no existe snapshot, los ajustes personalizados previos no se recuperan: las claves eliminadas vuelven al comportamiento predeterminado del sistema. Revisa la opción 6 antes y después; los comandos que Android/OEM no soporta pueden fallar.
+La opción 8 restablece al valor predeterminado del sistema las claves `settings` y `device_config` usadas por la opción 1, normaliza los estados térmico/potencia/Doze, elimina los overrides `wm size` y `wm density`, y devuelve `persist.traced.enable` a `1`. No modifica ART ni Game Mode. Las listas ANGLE se eliminan solo con confirmación aparte. Esta restauración manual no recupera valores personalizados previos, no revierte automáticamente una secuencia fallida ni garantiza limpiar propiedades temporales. Revisa la opción 6 antes y después; los comandos que Android/OEM no soporta pueden fallar.
+
+El modo 1080p verifica que el sistema informe `Override size: 1080x2400` y `Override density: 400`. Si la densidad falla o la lectura no coincide, la app informa el error e intenta quitar los overrides parciales.
 
 En la ROM probada del Moto G86, `cmd power` ofrece el setter de fixed performance mode pero no una consulta de lectura; la opción 6 informa esa limitación en vez de dar un estado falso.
 

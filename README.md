@@ -27,4 +27,4 @@ El proyecto usa `minSdk 26`, `compileSdk 37` y `targetSdk 37` (Android 17), JDK 
 .\gradlew.bat assembleRelease
 ```
 
-Para macOS/Linux usa `./gradlew`. El APK queda en `app/build/outputs/apk/release/`. La release de GitHub [v0.1](https://github.com/jsrwxf-lgtm/apps-android/releases/tag/v0.1) incluye APK firmado y código fuente.
+Para macOS/Linux usa `./gradlew`. El APK queda en `app/build/outputs/apk/release/`. La release [v1.0](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.0) incluye el APK firmado y el código fuente.

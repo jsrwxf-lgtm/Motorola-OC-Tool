@@ -491,7 +491,7 @@ class MainActivity : Activity() {
         } else {
             AlertDialog.Builder(this)
                 .setTitle("Confirmar: $title")
-                .setMessage("$warning\n\nSe requiere Shizuku y permiso ADB shell. No se guarda snapshot ni hay rollback automático. Reiniciar el teléfono no revierte los ajustes persistentes.")
+                .setMessage("$warning\n\nSe requiere Shizuku y permiso ADB shell.")
                 .setPositiveButton("Continuar") { _, _ -> execute() }
                 .setNegativeButton("Cancelar", null)
                 .show()
@@ -669,9 +669,9 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Perfil agresivo: Full OC / Boost")
             .setMessage(
-                "Esto no realiza overclock de CPU/GPU. Intenta modificar ajustes de usuario y propiedades debug; muchos pueden ser ignorados o no estar soportados. Puede aumentar consumo/temperatura y alterar ahorro de energía, Doze, límites reportados, procesos, sincronización y red. No hay snapshot ni rollback automático; varios ajustes persisten al reiniciar. Usa restauración manual si necesitas volver atrás. No recomendado para uso diario.\n\nPasos incluidos:\n• ${actions.joinToString("\n• ")}"
+                "Esto no realiza overclock de CPU/GPU. Intenta modificar ajustes de usuario y propiedades debug; muchos pueden ser ignorados o no estar soportados. Puede aumentar consumo/temperatura y alterar ahorro de energía, Doze, límites reportados, procesos, sincronización y red. No guarda una copia de tus valores anteriores ni revierte automáticamente si falla un paso. La opción 8 restablece los ajustes persistentes administrados por este perfil y los overrides de resolución, pero no recupera valores personalizados previos ni garantiza revertir propiedades temporales. No recomendado para uso diario.\n\nPasos incluidos:\n• ${actions.joinToString("\n• ")}"
             )
-            .setPositiveButton("Aplicar sin rollback") { _, _ ->
+            .setPositiveButton("Aplicar perfil") { _, _ ->
                 runWrite(
                     "Full OC / Boost EXTREMO",
                     script,
@@ -690,15 +690,15 @@ class MainActivity : Activity() {
     private fun set1080Mode() {
         runWrite(
             "Modo 1080p",
-            "Establece override de pantalla 1080x2400 y densidad 400 dpi. Puede cambiar el tamaño de UI o causar incompatibilidades. No se guarda el estado previo; usa «Restaurar resolución nativa» para quitar el override.",
-            "wm size 1080x2400 && wm density 400"
+            "Aplica 1080x2400 a 400 dpi y comprueba la lectura de ambos valores. Si no coinciden, informa el fallo e intenta quitar los overrides. Usa «Restaurar resolución nativa» para volver al tamaño físico.",
+            DisplayModePlan.apply1080Script()
         )
     }
 
     private fun restoreResolution() {
         runWrite(
             "Restaurar resolución nativa",
-            "Elimina los overrides de tamaño y densidad administrados; el sistema vuelve a los valores físicos.",
+            "Elimina los overrides de tamaño y densidad administrados y comprueba que el sistema volvió a los valores físicos.",
             "wm size reset && wm density reset"
         )
     }
@@ -1099,7 +1099,7 @@ class MainActivity : Activity() {
         runWrite(
             "Restaurar configuraciones normales",
             checkedShellScript(commands),
-            "Elimina los ajustes administrados por la opción 1, restablece los overrides de tamaño/densidad y devuelve persist.traced.enable a 1. No restaura el estado anterior guardado, no modifica ART ni Game Mode; ANGLE se limpia solo si lo elegiste.",
+            "Restablece al valor predeterminado del sistema los ajustes persistentes administrados por la opción 1, elimina los overrides de tamaño/densidad y devuelve persist.traced.enable a 1. No recupera valores personalizados previos ni modifica ART o Game Mode; ANGLE se limpia solo si lo elegiste.",
             confirmed = true
         )
     }
@@ -1164,7 +1164,7 @@ class MainActivity : Activity() {
     private fun showRestartInfo() {
         showOutput(
             "Cambios y reinicio",
-            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nNo se guarda un snapshot ni hay rollback automático. La opción 8 restablece las claves persistentes de la opción 1, resolución/densidad y persist.traced.enable; ART y Game Mode permanecen intactos. Revisa la confirmación para decidir si también limpiar ANGLE. Las propiedades debug temporales y acciones puntuales requieren su mecanismo específico.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
+            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nLa opción 8 restablece al valor predeterminado del sistema los ajustes persistentes administrados por la opción 1, elimina los overrides de resolución/densidad y devuelve persist.traced.enable a 1. No recupera valores personalizados previos; ART y Game Mode permanecen intactos. ANGLE se limpia solo si lo confirmas. Las propiedades debug temporales y acciones puntuales pueden requerir una acción específica.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
             0
         )
     }

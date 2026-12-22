@@ -91,4 +91,17 @@ class ShellSafetyTest {
         assertTrue(commands.contains("settings delete global angle_gl_driver_selection_pkgs"))
         assertTrue(commands.contains("settings delete global angle_gl_driver_selection_values"))
     }
+
+    @Test
+    fun displayModeScriptVerifiesSizeAndDensityAndResetsPartialChanges() {
+        val script = DisplayModePlan.apply1080Script()
+
+        assertTrue(script.contains("wm size 1080x2400"))
+        assertTrue(script.contains("wm density 400"))
+        assertTrue(script.contains("Override size: 1080x2400"))
+        assertTrue(script.contains("Override density: 400"))
+        assertTrue(script.contains("wm size reset"))
+        assertTrue(script.contains("wm density reset"))
+        assertTrue(script.contains("exit 1"))
+    }
 }

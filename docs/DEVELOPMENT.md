@@ -9,6 +9,7 @@ app/
     aidl/com/jsrwxf/motog86control/IShellService.aidl
     java/com/jsrwxf/motog86control/
       MainActivity.kt
+      DisplayModePlan.kt
       ShellSafety.kt
       ShellUserService.kt
     res/
@@ -74,7 +75,7 @@ El artefacto está en `app/build/outputs/apk/release/app-release.apk`. La versi�
 
 ## Publicación
 
-La release pública actual es [v0.1](https://github.com/jsrwxf-lgtm/apps-android/releases/tag/v0.1). Para una publicación posterior:
+La release pública actual es [v1.0](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.0). Incluye el APK Android `versionName 1.3`, `versionCode 4` y el archivo `MotoG86Control-v1.0-source.zip`. El tag de GitHub es independiente de la versión Android. Para una publicación posterior:
 
 1. Incrementa `versionCode` y actualiza `versionName`.
 2. Ejecuta tests y `assembleRelease`; valida firma/alineación del APK.
@@ -82,4 +83,4 @@ La release pública actual es [v0.1](https://github.com/jsrwxf-lgtm/apps-android
 4. Adjunta el APK firmado y el código fuente de ese mismo commit.
 5. Conserva la clave de firma; no la adjuntes a la release ni al repositorio.
 
-La release `v0.1` contiene APK `versionName 1.1`, `versionCode 2`; el archivo de fuente se genera desde el commit etiquetado y no incluye cachés/build outputs ni secretos locales.
+El archivo de fuente de cada release se genera desde el commit etiquetado y no incluye cachés, artefactos de compilación ni secretos locales.

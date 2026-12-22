@@ -11,14 +11,14 @@ La app no necesita una conexión USB ni un PC después de instalarla. En Android
 
 ## Instalar
 
-1. Descarga `MotoG86Control-v0.1.apk` desde [GitHub Releases](https://github.com/jsrwxf-lgtm/apps-android/releases/tag/v0.1).
+1. Descarga `MotoG86Control-v1.0.apk` desde [GitHub Releases](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.0).
 2. Instala el APK. Android puede solicitar autorización para instalar apps desde esa fuente.
 3. Instala e inicia Shizuku.
 4. Abre Moto G86 Control. El indicador de estado identifica si falta el Binder, el permiso de la app o el UID shell.
 5. Si aparece “Shizuku activo · falta autorizar”, toca la tarjeta y aprueba la solicitud mostrada por Shizuku.
 6. Vuelve a la acción deseada y confirma explícitamente cualquier escritura.
 
-La versión Android incluida en la release `v0.1` es `versionName 1.1`, `versionCode 2`. El tag de GitHub y la versión Android son identificadores distintos.
+La release de GitHub `v1.0` incluye la versión Android `versionName 1.3`, `versionCode 4`. El tag de GitHub y la versión Android son identificadores distintos.
 
 ## Estados de Shizuku
 

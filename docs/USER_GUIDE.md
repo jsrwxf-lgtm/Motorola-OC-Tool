@@ -13,10 +13,10 @@
 | Opción | Función |
 |---|---|
 | 0 · Salir | Cierra la pantalla de la aplicación. |
-| 1 · Full OC / Boost EXTREMO | Solicita una secuencia experimental de siete grupos de cambios de energía, Doze, refresco, procesos, propiedades gráficas y cachés. No es overclock real. No guarda estado previo ni ofrece rollback; varios cambios pueden persistir al reiniciar. |
+| 1 · Full OC / Boost EXTREMO | Solicita una secuencia experimental de siete grupos de cambios de energía, Doze, refresco, procesos, propiedades gráficas y cachés. No es overclock real. No guarda valores previos ni revierte automáticamente si falla un paso. La opción 8 restablece los ajustes persistentes que administra el perfil, pero no recupera valores personalizados ni garantiza revertir propiedades temporales. |
 | 2 · Compilación ART | Abre las opciones para compilar todos los paquetes en `speed`, solicitar `speed-profile` para todos, compilar un paquete/juego en `speed` o volver a solicitar `speed-profile`. La compilación puede consumir tiempo y almacenamiento; los resultados dependen de Android. |
-| 3 · Activar modo 1080p | Aplica override `1080x2400` y `400 dpi`. No guarda el estado previo; usa la opción 4 para quitar los overrides. |
-| 4 · Restaurar resolución nativa | Restablece los overrides `wm size` y `wm density`. No cambia la resolución física del panel. |
+| 3 · Activar modo 1080p | Aplica y verifica el override `1080x2400` y `400 dpi`. Si no se confirma la lectura, informa error e intenta quitar los overrides. |
+| 4 · Restaurar resolución nativa | Quita los overrides `wm size` y `wm density`; el sistema vuelve a los valores físicos del panel. |
 | 5 · Game Mode por juego | Solicita el nombre de paquete y abre las acciones de Game Mode, overlays y selección de driver. |
 | 6 · Verificar estado real | Consulta ajustes, propiedades, energía, Doze, pantalla, temperatura y valores relacionados con los perfiles administrados. Es una comprobación de estado, no una prueba de rendimiento. |
 | 7 · Monitor térmico | Muestra datos de `thermalservice` y batería en modo de solo lectura. Actualiza cada tres segundos hasta cerrar el diálogo. |
@@ -46,7 +46,7 @@ Para downscale/FPS la app lee primero `game_overlay`; si no puede leerlo, cancel
 
 ## Restauración manual
 
-La app no guarda snapshots ni revierte cambios automáticamente. Reiniciar el teléfono no elimina necesariamente valores de `settings`, `device_config`, listas ANGLE ni overrides de pantalla. La opción 8 elimina las claves persistentes gestionadas por la opción 1, restablece los overrides de tamaño/densidad y activa `persist.traced.enable` con su valor normal (`1`). ART y Game Mode quedan intactos; las listas ANGLE se limpian solo si se confirma por separado. No restaura valores personalizados anteriores: al no haber snapshot, las claves `settings` y `device_config` vuelven al comportamiento predeterminado del sistema. Comprueba la salida de cada comando y usa la opción 6 para verificar el estado.
+La app no guarda snapshots ni revierte automáticamente una secuencia fallida. Reiniciar el teléfono no elimina necesariamente valores de `settings`, `device_config`, listas ANGLE ni overrides de pantalla. La opción 8 restablece al valor predeterminado del sistema las claves persistentes gestionadas por la opción 1, quita los overrides de tamaño/densidad y activa `persist.traced.enable` con su valor normal (`1`). ART y Game Mode quedan intactos; las listas ANGLE se limpian solo si se confirma por separado. Esto no recupera valores personalizados anteriores ni garantiza limpiar propiedades temporales. Comprueba la salida de cada comando y usa la opción 6 para verificar el estado.
 
 ## Reportes
 
