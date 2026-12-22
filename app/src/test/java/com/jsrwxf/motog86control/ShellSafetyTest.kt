@@ -93,15 +93,32 @@ class ShellSafetyTest {
     }
 
     @Test
-    fun displayModeScriptVerifiesSizeAndDensityAndResetsPartialChanges() {
-        val script = DisplayModePlan.apply1080Script()
+    fun displayModeScriptVerifiesChosenSizeAndDensityAndResetsPartialChanges() {
+        val script = DisplayModePlan.applyScript(900, 2000, 360)
 
-        assertTrue(script.contains("wm size 1080x2400"))
-        assertTrue(script.contains("wm density 400"))
-        assertTrue(script.contains("Override size: 1080x2400"))
-        assertTrue(script.contains("Override density: 400"))
+        assertTrue(script.contains("wm size 900x2000"))
+        assertTrue(script.contains("wm density 360"))
+        assertTrue(script.contains("Override size: 900x2000"))
+        assertTrue(script.contains("Override density: 360"))
         assertTrue(script.contains("wm size reset"))
         assertTrue(script.contains("wm density reset"))
         assertTrue(script.contains("exit 1"))
+    }
+
+    @Test
+    fun displayModeRejectsUnsafeDimensionsAndDensity() {
+        assertFalse(DisplayModePlan.isValid(100, 2400, 400))
+        assertFalse(DisplayModePlan.isValid(1080, 2400, 900))
+        assertTrue(DisplayModePlan.isValid(1080, 2400, 400))
+    }
+
+    @Test
+    fun restoreDisplayScriptConfirmsOverridesWereRemoved() {
+        val script = DisplayModePlan.restoreScript()
+
+        assertTrue(script.contains("wm size reset"))
+        assertTrue(script.contains("wm density reset"))
+        assertTrue(script.contains("Override size:"))
+        assertTrue(script.contains("Override density:"))
     }
 }

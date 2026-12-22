@@ -24,15 +24,15 @@ La app no guarda una copia del estado previo y no hace rollback automático si u
 
 Reiniciar no revierte necesariamente los cambios. Ajustes `settings`, `device_config`, las listas ANGLE y overrides `wm size`/`wm density` pueden persistir. Algunas propiedades temporales y estados de servicio sí pueden volver a su valor inicial.
 
-La opción 8 restablece al valor predeterminado del sistema las claves `settings` y `device_config` usadas por la opción 1, normaliza los estados térmico/potencia/Doze, elimina los overrides `wm size` y `wm density`, y devuelve `persist.traced.enable` a `1`. No modifica ART ni Game Mode. Las listas ANGLE se eliminan solo con confirmación aparte. Esta restauración manual no recupera valores personalizados previos, no revierte automáticamente una secuencia fallida ni garantiza limpiar propiedades temporales. Revisa la opción 6 antes y después; los comandos que Android/OEM no soporta pueden fallar.
+La opción 7 restablece al valor predeterminado del sistema las claves `settings` y `device_config` usadas por la opción 1, normaliza los estados térmico/potencia/Doze, elimina los overrides `wm size` y `wm density`, y devuelve `persist.traced.enable` a `1`. No modifica ART ni Game Mode. Las listas ANGLE se eliminan solo con confirmación aparte. Esta restauración manual no recupera valores personalizados previos, no revierte automáticamente una secuencia fallida ni garantiza limpiar propiedades temporales. Revisa la opción 5 antes y después; los comandos que Android/OEM no soporta pueden fallar.
 
-El modo 1080p verifica que el sistema informe `Override size: 1080x2400` y `Override density: 400`. Si la densidad falla o la lectura no coincide, la app informa el error e intenta quitar los overrides parciales.
+El submenú de resolución permite seleccionar presets 1080p, 900×2000 y 720×1600, introducir un tamaño/densidad personalizados dentro de límites, o restaurar los valores físicos. Cada cambio verifica el override devuelto por `wm`; ante fallo parcial intenta quitar ambos overrides.
 
 En la ROM probada del Moto G86, `cmd power` ofrece el setter de fixed performance mode pero no una consulta de lectura; la opción 6 informa esa limitación en vez de dar un estado falso.
 
 ## Riesgos del perfil Boost
 
-“Full OC / Boost” **no hace overclock de CPU/GPU**. Intenta cambios de software que pueden ignorarse o ser incompatibles. Puede modificar ahorro de energía, Doze, scans de red, procesos en segundo plano, refresco, estadísticas y propiedades gráficas. Puede aumentar consumo o temperatura y afectar estabilidad, notificaciones o autonomía. No lo uses sin entender cada paso.
+“Full OC / Boost Extremo” **no hace overclock de CPU/GPU**. Intenta cambios de software que pueden ignorarse o ser incompatibles. Puede modificar ahorro de energía, Doze, scans de red, procesos en segundo plano, refresco, estadísticas y propiedades gráficas. Puede aumentar consumo o temperatura y afectar estabilidad, notificaciones o autonomía. No lo uses sin entender cada paso.
 
 Game Mode, ANGLE, `speed`, downscale y FPS dependen de la versión de Android y del fabricante; no prometen mejoras. Revisa el estado y los resultados en el propio dispositivo.
 

@@ -183,17 +183,16 @@ class MainActivity : Activity() {
         showPage(
             "Moto G86\nControl Center",
             listOf(
-                MenuAction("1  ·  Full OC / Boost EXTREMO (7 pasos)", ::showBoostWarning),
+                MenuAction("1  ·  Full OC / Boost Extremo", ::showBoostWarning),
                 MenuAction("2  ·  Menú de compilación ART", ::showArtMenu),
-                MenuAction("3  ·  Activar modo 1080p (1080×2400 @ 400 dpi)", ::set1080Mode),
-                MenuAction("4  ·  Restaurar resolución nativa", ::restoreResolution),
-                MenuAction("5  ·  Game Mode nativo por juego (downscale / FPS / ANGLE)", ::askGamePackage),
-                MenuAction("6  ·  Verificar estado real", { runRead("Verificación", verifyScript()) }),
-                MenuAction("7  ·  Monitor térmico / battery en tiempo real", ::showThermalMonitor),
-                MenuAction("8  ·  Restaurar configuraciones normales (sin ART)", ::factoryReset),
-                MenuAction("9  ·  Escaneo ADB completo y reporte timestamped", ::scanDevice),
-                MenuAction("10  ·  Gestión de juegos, caché y suspensión", ::showPackagesMenu),
-                MenuAction("11  ·  Reinicio y restauración manual", ::showRestartInfo),
+                MenuAction("3  ·  Resolución de pantalla", ::showDisplayMenu),
+                MenuAction("4  ·  Game Mode nativo por juego (downscale / FPS / ANGLE)", ::askGamePackage),
+                MenuAction("5  ·  Verificar estado real", { runRead("Verificación", verifyScript()) }),
+                MenuAction("6  ·  Monitor térmico / battery en tiempo real", ::showThermalMonitor),
+                MenuAction("7  ·  Restaurar configuraciones normales (sin ART)", ::factoryReset),
+                MenuAction("8  ·  Escaneo ADB completo y reporte timestamped", ::scanDevice),
+                MenuAction("9  ·  Gestión de juegos, caché y suspensión", ::showPackagesMenu),
+                MenuAction("10  ·  Reinicio y restauración manual", ::showRestartInfo),
                 MenuAction("0  ·  Salir", { finish() })
             )
         )
@@ -667,13 +666,13 @@ class MainActivity : Activity() {
             "sm fstrim"
         )
         AlertDialog.Builder(this)
-            .setTitle("Perfil agresivo: Full OC / Boost")
+            .setTitle("Full OC / Boost Extremo")
             .setMessage(
-                "Esto no realiza overclock de CPU/GPU. Intenta modificar ajustes de usuario y propiedades debug; muchos pueden ser ignorados o no estar soportados. Puede aumentar consumo/temperatura y alterar ahorro de energía, Doze, límites reportados, procesos, sincronización y red. No guarda una copia de tus valores anteriores ni revierte automáticamente si falla un paso. La opción 8 restablece los ajustes persistentes administrados por este perfil y los overrides de resolución, pero no recupera valores personalizados previos ni garantiza revertir propiedades temporales. No recomendado para uso diario.\n\nPasos incluidos:\n• ${actions.joinToString("\n• ")}"
+                "Esto no realiza overclock de CPU/GPU. Intenta modificar ajustes de usuario y propiedades debug; muchos pueden ser ignorados o no estar soportados. Puede aumentar consumo/temperatura y alterar ahorro de energía, Doze, límites reportados, procesos, sincronización y red. No guarda una copia de tus valores anteriores ni revierte automáticamente si falla un paso. La opción 7 restablece los ajustes persistentes administrados por este perfil y los overrides de resolución, pero no recupera valores personalizados previos ni garantiza revertir propiedades temporales. No recomendado para uso diario.\n\nPasos incluidos:\n• ${actions.joinToString("\n• ")}"
             )
             .setPositiveButton("Aplicar perfil") { _, _ ->
                 runWrite(
-                    "Full OC / Boost EXTREMO",
+                    "Full OC / Boost Extremo",
                     script,
                     "Perfil experimental solicitado explícitamente.",
                     confirmed = true
@@ -687,19 +686,72 @@ class MainActivity : Activity() {
         return ShellSafety.bestEffortScript(commands.toList())
     }
 
-    private fun set1080Mode() {
-        runWrite(
-            "Modo 1080p",
-            "Aplica 1080x2400 a 400 dpi y comprueba la lectura de ambos valores. Si no coinciden, informa el fallo e intenta quitar los overrides. Usa «Restaurar resolución nativa» para volver al tamaño físico.",
-            DisplayModePlan.apply1080Script()
+    private fun showDisplayMenu() {
+        showPage(
+            "RESOLUCIÓN DE PANTALLA",
+            listOf(
+                MenuAction("1  ·  1080p — 1080×2400 @ 400 dpi") {
+                    applyDisplayMode(1080, 2400, 400)
+                },
+                MenuAction("2  ·  900×2000 @ 360 dpi") {
+                    applyDisplayMode(900, 2000, 360)
+                },
+                MenuAction("3  ·  720×1600 @ 320 dpi") {
+                    applyDisplayMode(720, 1600, 320)
+                },
+                MenuAction("4  ·  Resolución personalizada") {
+                    askCustomDisplayWidth()
+                },
+                MenuAction("5  ·  Restaurar resolución nativa", ::restoreResolution)
+            ),
+            ::showHome
         )
+    }
+
+    private fun applyDisplayMode(width: Int, height: Int, density: Int) {
+        runWrite(
+            "Resolución ${width}×$height @ $density dpi",
+            "Aplica el tamaño y la densidad elegidos y verifica ambos valores. Si no se aplican correctamente, intenta quitar los overrides. Puedes restaurar la resolución nativa desde este menú.",
+            DisplayModePlan.applyScript(width, height, density)
+        )
+    }
+
+    private fun askCustomDisplayWidth() {
+        promptText("Ancho en píxeles", "480–4096", InputType.TYPE_CLASS_NUMBER) { value ->
+            parseDisplayValue("Ancho", value, DisplayModePlan.MIN_DIMENSION, DisplayModePlan.MAX_DIMENSION) { width ->
+                promptText("Alto en píxeles", "480–4096", InputType.TYPE_CLASS_NUMBER) { heightValue ->
+                    parseDisplayValue("Alto", heightValue, DisplayModePlan.MIN_DIMENSION, DisplayModePlan.MAX_DIMENSION) { height ->
+                        promptText("Densidad (dpi)", "120–800", InputType.TYPE_CLASS_NUMBER) { densityValue ->
+                            parseDisplayValue("Densidad", densityValue, DisplayModePlan.MIN_DENSITY, DisplayModePlan.MAX_DENSITY) { density ->
+                                applyDisplayMode(width, height, density)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun parseDisplayValue(
+        label: String,
+        value: String,
+        min: Int,
+        max: Int,
+        onValid: (Int) -> Unit
+    ) {
+        val parsed = value.toIntOrNull()
+        if (parsed == null || parsed !in min..max) {
+            showOutput("$label inválido", "Ingresa un número entre $min y $max.", 1)
+        } else {
+            onValid(parsed)
+        }
     }
 
     private fun restoreResolution() {
         runWrite(
             "Restaurar resolución nativa",
             "Elimina los overrides de tamaño y densidad administrados y comprueba que el sistema volvió a los valores físicos.",
-            "wm size reset && wm density reset"
+            DisplayModePlan.restoreScript()
         )
     }
 
@@ -1164,7 +1216,7 @@ class MainActivity : Activity() {
     private fun showRestartInfo() {
         showOutput(
             "Cambios y reinicio",
-            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nLa opción 8 restablece al valor predeterminado del sistema los ajustes persistentes administrados por la opción 1, elimina los overrides de resolución/densidad y devuelve persist.traced.enable a 1. No recupera valores personalizados previos; ART y Game Mode permanecen intactos. ANGLE se limpia solo si lo confirmas. Las propiedades debug temporales y acciones puntuales pueden requerir una acción específica.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
+            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nLa opción 7 restablece al valor predeterminado del sistema los ajustes persistentes administrados por la opción 1, elimina los overrides de resolución/densidad y devuelve persist.traced.enable a 1. No recupera valores personalizados previos; ART y Game Mode permanecen intactos. ANGLE se limpia solo si lo confirmas. Las propiedades debug temporales y acciones puntuales pueden requerir una acción específica.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
             0
         )
     }
