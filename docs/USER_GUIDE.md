@@ -20,7 +20,7 @@
 | 5 · Game Mode por juego | Solicita el nombre de paquete y abre las acciones de Game Mode, overlays y selección de driver. |
 | 6 · Verificar estado real | Consulta ajustes, propiedades, energía, Doze, pantalla, temperatura y valores relacionados con los perfiles administrados. Es una comprobación de estado, no una prueba de rendimiento. |
 | 7 · Monitor térmico | Muestra datos de `thermalservice` y batería en modo de solo lectura. Actualiza cada tres segundos hasta cerrar el diálogo. |
-| 8 · Restaurar valores administrados | Restablece los valores que administra esta app; no es un restablecimiento de fábrica de Android ni borra datos personales. Solicita confirmación adicional para limpiar las listas ANGLE. |
+| 8 · Restaurar configuraciones normales (sin ART) | Restablece los ajustes persistentes de la opción 1, la resolución/densidad y los modos térmico/potencia/Doze. ART y Game Mode no se modifican. Solicita confirmación adicional para limpiar las listas ANGLE. |
 | 9 · Escaneo ADB | Genera un reporte de diagnóstico de solo lectura y permite elegir dónde exportarlo. Puede incluir propiedades del dispositivo, ajustes y paquetes instalados. |
 | 10 · Gestión de juegos, caché y suspensión | Lista paquetes de terceros, solicita trim de cachés, suspende/reanuda un paquete o aplica Game Mode performance a candidatos heurísticos. |
 | 11 · Reinicio y restauración manual | Explica qué cambios pueden persistir y qué opciones usar para retirarlos manualmente. |
@@ -46,7 +46,7 @@ Para downscale/FPS la app lee primero `game_overlay`; si no puede leerlo, cancel
 
 ## Restauración manual
 
-La app no guarda snapshots ni revierte cambios automáticamente. Reiniciar el teléfono no elimina necesariamente valores de `settings`, `device_config`, listas ANGLE ni overrides de pantalla. La opción 4 quita los overrides de tamaño/densidad y la opción 8 elimina solo las claves administradas por la app, con una confirmación aparte para limpiar las listas ANGLE. Las propiedades `setprop`, ART, Game Mode, overlays de juego y acciones puntuales requieren restauración específica; la opción 8 no es un restablecimiento completo del dispositivo. Comprueba siempre la salida de cada comando y usa la opción 6 para verificar el estado.
+La app no guarda snapshots ni revierte cambios automáticamente. Reiniciar el teléfono no elimina necesariamente valores de `settings`, `device_config`, listas ANGLE ni overrides de pantalla. La opción 8 elimina las claves persistentes gestionadas por la opción 1, restablece los overrides de tamaño/densidad y activa `persist.traced.enable` con su valor normal (`1`). ART y Game Mode quedan intactos; las listas ANGLE se limpian solo si se confirma por separado. No restaura valores personalizados anteriores: al no haber snapshot, las claves `settings` y `device_config` vuelven al comportamiento predeterminado del sistema. Comprueba la salida de cada comando y usa la opción 6 para verificar el estado.
 
 ## Reportes
 

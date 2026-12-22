@@ -24,7 +24,7 @@ La app no guarda una copia del estado previo y no hace rollback automático si u
 
 Reiniciar no revierte necesariamente los cambios. Ajustes `settings`, `device_config`, las listas ANGLE y overrides `wm size`/`wm density` pueden persistir. Algunas propiedades temporales y estados de servicio sí pueden volver a su valor inicial.
 
-La opción 4 elimina los overrides de tamaño y densidad. La opción 8 elimina el conjunto limitado de ajustes administrados por la app y permite decidir por separado si limpia las listas ANGLE. No es un restablecimiento universal: propiedades `setprop`, estado de Game Mode, overlays, ART y acciones puntuales requieren su propio mecanismo. Revisa la opción 6 antes y después de cualquier restauración; los comandos que Android/OEM no soporta pueden fallar.
+La opción 8 restablece las claves `settings` y `device_config` usadas por la opción 1, normaliza los estados térmico/potencia/Doze, restablece `wm size` y `wm density`, y devuelve `persist.traced.enable` a `1`. No modifica ART ni Game Mode. Las listas ANGLE, que pertenecen a las funciones de juegos, se eliminan solo con confirmación aparte. Como no existe snapshot, los ajustes personalizados previos no se recuperan: las claves eliminadas vuelven al comportamiento predeterminado del sistema. Revisa la opción 6 antes y después; los comandos que Android/OEM no soporta pueden fallar.
 
 En la ROM probada del Moto G86, `cmd power` ofrece el setter de fixed performance mode pero no una consulta de lectura; la opción 6 informa esa limitación en vez de dar un estado falso.
 

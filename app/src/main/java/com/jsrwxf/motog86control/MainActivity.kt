@@ -190,7 +190,7 @@ class MainActivity : Activity() {
                 MenuAction("5  ·  Game Mode nativo por juego (downscale / FPS / ANGLE)", ::askGamePackage),
                 MenuAction("6  ·  Verificar estado real", { runRead("Verificación", verifyScript()) }),
                 MenuAction("7  ·  Monitor térmico / battery en tiempo real", ::showThermalMonitor),
-                MenuAction("8  ·  Restaurar valores de fábrica administrados", ::factoryReset),
+                MenuAction("8  ·  Restaurar configuraciones normales (sin ART)", ::factoryReset),
                 MenuAction("9  ·  Escaneo ADB completo y reporte timestamped", ::scanDevice),
                 MenuAction("10  ·  Gestión de juegos, caché y suspensión", ::showPackagesMenu),
                 MenuAction("11  ·  Reinicio y restauración manual", ::showRestartInfo),
@@ -1008,14 +1008,27 @@ class MainActivity : Activity() {
             echo '--- [7/7] Estado actual ---'
             wm size
             wm density
-            dumpsys thermalservice
+            ${thermalSummaryScript()}
             dumpsys battery | grep -iE 'level:|temperature:|status:' || true
-            settings get global angle_gl_driver_selection_pkgs
-            settings get global angle_gl_driver_selection_values
+            angle_pkgs=${'$'}(settings get global angle_gl_driver_selection_pkgs 2>/dev/null)
+            if [ -z "${'$'}angle_pkgs" ] || [ "${'$'}angle_pkgs" = null ]; then
+              echo '[INFO] ANGLE: sin paquetes configurados'
+            else
+              angle_count=${'$'}(printf '%s' "${'$'}angle_pkgs" | tr ',' '\n' | grep -c . || true)
+              echo '[INFO] ANGLE: configuración en ' "${'$'}angle_count" 'paquete(s)'
+            fi
             echo '[INFO] trim-caches / fstrim son acciones puntuales, sin flag persistente.'
             exit ${'$'}status
         """.trimIndent()
     }
+
+    private fun thermalSummaryScript(): String =
+        """
+            thermal_dump=${'$'}(dumpsys thermalservice 2>/dev/null)
+            printf '%s\n' "${'$'}thermal_dump" | grep -E 'Thermal Status:|IsStatusOverride:' || true
+            cached_count=${'$'}(printf '%s\n' "${'$'}thermal_dump" | grep -c 'Temperature{' || true)
+            echo '[INFO] Entradas térmicas en caché:' "${'$'}cached_count"
+        """.trimIndent()
 
     private fun showThermalMonitor() {
         val text = TextView(this).apply {
@@ -1047,7 +1060,7 @@ class MainActivity : Activity() {
         if (!monitoring) return
         worker.execute {
             val result = try {
-                executeShell("date; dumpsys thermalservice; dumpsys battery | grep -iE 'level:|temperature:|status:' || true")
+                executeShell("date; ${thermalSummaryScript()}; dumpsys battery | grep -iE 'level:|temperature:|status:' || true")
             } catch (error: Exception) {
                 ShellResult(1, error.message ?: error.javaClass.simpleName)
             }
@@ -1062,8 +1075,8 @@ class MainActivity : Activity() {
 
     private fun factoryReset() {
         AlertDialog.Builder(this)
-            .setTitle("Restaurar valores administrados")
-            .setMessage("Elimina/restablece los ajustes administrados, overrides de pantalla, modo térmico/potencia y Doze. No restaura ART, propiedades persistentes ni Game Mode. No se guarda estado previo ni existe rollback. Reiniciar el teléfono no revierte necesariamente estos ajustes.")
+            .setTitle("Restaurar configuraciones normales (sin ART)")
+            .setMessage("Restablece los ajustes persistentes inyectados por la opción 1, la resolución/densidad y los modos térmico, potencia y Doze. ART y Game Mode no se modifican. No guarda el estado anterior: elimina ajustes settings/device_config y fija persist.traced.enable en 1. Puedes elegir por separado si también elimina las listas ANGLE.")
             .setPositiveButton("Continuar") { _, _ ->
                 AlertDialog.Builder(this)
                     .setTitle("¿Limpiar también las listas ANGLE?")
@@ -1082,20 +1095,11 @@ class MainActivity : Activity() {
             "cmd power set-fixed-performance-mode-enabled false",
             "cmd deviceidle enable"
         )
-        commands += managedSettings
-            .filterNot { it.second == "angle_gl_driver_selection_pkgs" || it.second == "angle_gl_driver_selection_values" }
-            .map { (namespace, key) -> "settings delete $namespace $key" }
-        commands += managedDeviceConfig.map { (namespace, key) -> "device_config delete $namespace $key" }
-        if (clearAngle) {
-            commands += "settings delete global angle_gl_driver_selection_pkgs"
-            commands += "settings delete global angle_gl_driver_selection_values"
-        }
-        commands += "wm size reset"
-        commands += "wm density reset"
+        commands += RestorationPlan.commands(clearAngle)
         runWrite(
-            "Restaurar valores administrados",
+            "Restaurar configuraciones normales",
             checkedShellScript(commands),
-            "Elimina solo ajustes administrados; no revierte ART, propiedades persistentes ni Game Mode.",
+            "Elimina los ajustes administrados por la opción 1, restablece los overrides de tamaño/densidad y devuelve persist.traced.enable a 1. No restaura el estado anterior guardado, no modifica ART ni Game Mode; ANGLE se limpia solo si lo elegiste.",
             confirmed = true
         )
     }
@@ -1160,7 +1164,7 @@ class MainActivity : Activity() {
     private fun showRestartInfo() {
         showOutput(
             "Cambios y reinicio",
-            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nNo se guarda un snapshot ni hay rollback automático. Para revertir cambios de pantalla usa «Restaurar resolución nativa» (opción 4). Para quitar los ajustes administrados usa «Restaurar valores administrados» (opción 8); revisa la confirmación y elige si quieres limpiar ANGLE. Las propiedades setprop, ART, Game Mode y acciones puntuales requieren su mecanismo específico.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
+            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nNo se guarda un snapshot ni hay rollback automático. La opción 8 restablece las claves persistentes de la opción 1, resolución/densidad y persist.traced.enable; ART y Game Mode permanecen intactos. Revisa la confirmación para decidir si también limpiar ANGLE. Las propiedades debug temporales y acciones puntuales requieren su mecanismo específico.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
             0
         )
     }
@@ -1197,46 +1201,5 @@ class MainActivity : Activity() {
         private const val REPORT_EXPORT_REQUEST = 7422
         private const val TAG = "MotoG86Control"
 
-        private val managedSettings = listOf(
-            "system" to "peak_refresh_rate",
-            "system" to "min_refresh_rate",
-            "global" to "thermal_limit_refresh_rate",
-            "global" to "low_power",
-            "global" to "low_power_sticky",
-            "global" to "low_power_trigger_level",
-            "global" to "low_power_sticky_auto_disable_enabled",
-            "global" to "automatic_power_save_mode",
-            "global" to "adaptive_battery_management_enabled",
-            "global" to "app_auto_restriction_enabled",
-            "global" to "forced_app_standby_enabled",
-            "global" to "forced_app_standby_for_small_battery_enabled",
-            "global" to "power_saving_constants",
-            "global" to "settings_enable_monitor_phantom_procs",
-            "global" to "bg_current_drain_monitor_enabled",
-            "global" to "disable_window_blurs",
-            "global" to "accessibility_reduce_transparency",
-            "global" to "network_scoring_ui_enabled",
-            "global" to "perfetto_active",
-            "global" to "binder_calls_stats",
-            "global" to "looper_stats",
-            "global" to "app_standby_enabled",
-            "global" to "cached_apps_freezer",
-            "global" to "wifi_scan_always_enabled",
-            "global" to "ble_scan_always_enabled",
-            "global" to "wifi_sleep_policy",
-            "global" to "mobile_data_always_on",
-            "global" to "debug.hwui.renderer",
-            "global" to "angle_gl_driver_selection_pkgs",
-            "global" to "angle_gl_driver_selection_values",
-            "secure" to "long_press_timeout",
-            "secure" to "multi_press_timeout",
-            "secure" to "tap_duration_threshold",
-            "secure" to "touch_blocking_period"
-        )
-
-        private val managedDeviceConfig = listOf(
-            "activity_manager" to "max_phantom_processes",
-            "activity_manager" to "bg_current_drain_monitor_enabled"
-        )
     }
 }
