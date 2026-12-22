@@ -716,9 +716,9 @@ class MainActivity : Activity() {
 
     private fun applyDisplayMode(width: Int, height: Int, density: Int) {
         runWrite(
-            "Resolución ${width}×$height @ $density dpi",
-            DisplayModePlan.applyScript(width, height, density),
-            "Aplica el tamaño y la densidad elegidos y verifica ambos valores. Si no se aplican correctamente, intenta quitar los overrides. Puedes restaurar la resolución nativa desde este menú."
+            title = "Resolución ${width}×$height @ $density dpi",
+            script = DisplayModePlan.applyScript(width, height, density),
+            warning = "Aplica el tamaño y la densidad elegidos y verifica ambos valores. Si no se aplican correctamente, intenta quitar los overrides. Puedes restaurar la resolución nativa desde este menú."
         )
     }
 
@@ -755,9 +755,9 @@ class MainActivity : Activity() {
 
     private fun restoreResolution() {
         runWrite(
-            "Restaurar resolución nativa",
-            "Elimina los overrides de tamaño y densidad administrados y comprueba que el sistema volvió a los valores físicos.",
-            DisplayModePlan.restoreScript()
+            title = "Restaurar resolución nativa",
+            script = DisplayModePlan.restoreScript(),
+            warning = "Elimina los overrides de tamaño y densidad administrados y comprueba que el sistema volvió a los valores físicos."
         )
     }
 

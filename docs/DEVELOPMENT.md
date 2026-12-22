@@ -75,7 +75,7 @@ El artefacto está en `app/build/outputs/apk/release/app-release.apk`. La versi�
 
 ## Publicación
 
-La release pública actual es [v1.0](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.0). Incluye el APK Android `versionName 1.3`, `versionCode 4` y el archivo `MotoG86Control-v1.0-source.zip`. El tag de GitHub es independiente de la versión Android. Para una publicación posterior:
+La release pública actual es [v1.1](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.1). Incluye el APK Android `versionName 1.4`, `versionCode 5` y el archivo `MotoG86Control-v1.1-source.zip`. El tag de GitHub es independiente de la versión Android. Para una publicación posterior:
 
 1. Incrementa `versionCode` y actualiza `versionName`.
 2. Ejecuta tests y `assembleRelease`; valida firma/alineación del APK.
