@@ -19,4 +19,15 @@ class ShellSafetyTest {
         assertEquals("'simple value'", ShellSafety.quote("simple value"))
         assertEquals("'a'\\'';id;'\\'''", ShellSafety.quote("a';id;'"))
     }
+
+    @Test
+    fun bestEffortScriptRunsEveryCommandAndReturnsFailureIfAnyCommandFails() {
+        val script = ShellSafety.bestEffortScript(listOf("false", "echo after-failure"))
+
+        assertTrue(script.contains("false 2>&1"))
+        assertTrue(script.contains("echo after-failure 2>&1"))
+        assertTrue(script.contains("[ \"${'$'}rc\" -eq 0 ] || failed=1"))
+        assertTrue(script.endsWith("exit ${'$'}failed"))
+        assertFalse(script.endsWith("exit 0"))
+    }
 }

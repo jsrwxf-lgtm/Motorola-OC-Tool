@@ -44,4 +44,4 @@ Iniciar manualmente el servidor desde una sesión ADB y ver `shizuku_server ... 
 
 ## Actualizar o desinstalar
 
-Instala una actualización sobre la app existente para conservar sus datos privados, incluido el último snapshot. Las actualizaciones deben estar firmadas con el mismo certificado que la instalación actual. Desinstalar o borrar los datos elimina el snapshot; no elimina los cambios del sistema que el snapshot no puede restaurar.
+Instala una actualización sobre la app existente para conservar sus datos privados. Las actualizaciones deben estar firmadas con el mismo certificado que la instalación actual. La app no guarda snapshots; desinstalarla o borrar sus datos no revierte los cambios aplicados al sistema. Reiniciar tampoco restaura necesariamente ajustes persistentes.

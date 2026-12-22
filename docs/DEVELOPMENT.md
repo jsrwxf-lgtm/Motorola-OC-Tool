@@ -16,7 +16,7 @@ app/
 docs/
 ```
 
-- `MainActivity` implementa el menú, estado de Shizuku, confirmaciones, consultas, operaciones y snapshots.
+- `MainActivity` implementa el menú, estado de Shizuku, confirmaciones, consultas, operaciones y restauración manual.
 - `IShellService.aidl` define el Binder del UserService. Sus IDs de transacción explícitos deben permanecer coherentes con el contrato de Shizuku, incluido `destroy`.
 - `ShellUserService` ejecuta scripts mediante `sh`, espera hasta 60 segundos y devuelve JSON con código de salida y salida limitada.
 - `ShellSafety` valida nombres de paquete y escapa valores de shell.
@@ -28,7 +28,7 @@ docs/
 2. `ensureAuthorized` comprueba Binder, permiso y UID 2000.
 3. `ensureShellService` enlaza el UserService con `Shizuku.bindUserService`.
 4. Las consultas ejecutan el script y muestran el resultado.
-5. Las escrituras capturan snapshot cuando está habilitado; las operaciones compatibles intentan rollback ante error.
+5. La app no captura estado previo ni hace rollback automático. Las escrituras informan salida/código y la UI describe las acciones manuales disponibles.
 
 No añadas ejecución de comandos al inicio de la app ni aceptes UID root como fallback.
 

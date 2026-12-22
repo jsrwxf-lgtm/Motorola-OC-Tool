@@ -26,7 +26,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import rikka.shizuku.Shizuku
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
@@ -194,7 +193,7 @@ class MainActivity : Activity() {
                 MenuAction("8  ·  Restaurar valores de fábrica administrados", ::factoryReset),
                 MenuAction("9  ·  Escaneo ADB completo y reporte timestamped", ::scanDevice),
                 MenuAction("10  ·  Gestión de juegos, caché y suspensión", ::showPackagesMenu),
-                MenuAction("11  ·  Snapshot de sesión / restaurar / diff", ::showSnapshotMenu),
+                MenuAction("11  ·  Reinicio y restauración manual", ::showRestartInfo),
                 MenuAction("0  ·  Salir", { finish() })
             )
         )
@@ -464,9 +463,6 @@ class MainActivity : Activity() {
         title: String,
         script: String,
         warning: String,
-        snapshotBefore: Boolean = true,
-        autoRollback: Boolean = true,
-        snapshotPackage: String? = null,
         confirmed: Boolean = false
     ) {
         val execute = {
@@ -475,19 +471,10 @@ class MainActivity : Activity() {
                     setStatus("Preparando cambio…")
                     worker.execute {
                         try {
-                            val snapshot = if (snapshotBefore) captureAndSaveSnapshot(snapshotPackage) else null
                             val result = executeShell(script)
-                            var output = result.output
-                            val code = result.exitCode
-                            if (code != 0 && autoRollback && snapshot != null) {
-                                val rollback = restoreSnapshot(snapshot)
-                                output += "\n\nRollback automático del snapshot: " +
-                                    if (rollback.exitCode == 0) "completado." else "incompleto (código ${rollback.exitCode})."
-                                output += "\n${rollback.output}"
-                            }
                             runOnUiThread {
-                                setStatus(if (code == 0) "Acción terminada; revisa la salida." else "Acción fallida (código $code).")
-                                showOutput(title, output, code)
+                                setStatus(if (result.exitCode == 0) "Acción terminada; revisa la salida." else "Acción fallida (código ${result.exitCode}).")
+                                showOutput(title, result.output, result.exitCode)
                             }
                         } catch (error: Exception) {
                             runOnUiThread {
@@ -504,7 +491,7 @@ class MainActivity : Activity() {
         } else {
             AlertDialog.Builder(this)
                 .setTitle("Confirmar: $title")
-                .setMessage("$warning\n\nSe requiere Shizuku y permiso ADB shell. ${if (snapshotBefore) "Se guardará un snapshot antes del cambio." else "Esta operación no está cubierta por el snapshot de ajustes."}")
+                .setMessage("$warning\n\nSe requiere Shizuku y permiso ADB shell. No se guarda snapshot ni hay rollback automático. Reiniciar el teléfono no revierte los ajustes persistentes.")
                 .setPositiveButton("Continuar") { _, _ -> execute() }
                 .setNegativeButton("Cancelar", null)
                 .show()
@@ -600,7 +587,7 @@ class MainActivity : Activity() {
     }
 
     private fun confirmArt(warning: String, script: String) {
-        runWrite("Compilación ART", script, warning, snapshotBefore = false, autoRollback = false)
+        runWrite("Compilación ART", script, warning)
     }
 
     private fun showBoostWarning() {
@@ -614,6 +601,14 @@ class MainActivity : Activity() {
             "trim de cachés y fstrim"
         )
         val script = bestEffortScript(
+            """
+                if dumpsys display 2>/dev/null | grep -qi 120; then
+                  settings put system peak_refresh_rate 120.0 &&
+                  settings put system min_refresh_rate 120.0
+                else
+                  echo '[omitido] El display no anunció 120 Hz'
+                fi
+            """.trimIndent(),
             "cmd thermalservice override-status 0",
             "cmd power set-fixed-performance-mode-enabled true",
             "settings put global thermal_limit_refresh_rate 0",
@@ -674,15 +669,13 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Perfil agresivo: Full OC / Boost")
             .setMessage(
-                "Esto no realiza overclock de CPU/GPU. Intenta modificar ajustes de usuario y propiedades debug; muchos pueden ser ignorados o no estar soportados. Puede aumentar consumo/temperatura y alterar ahorro de energía, Doze, límites reportados, procesos, sincronización y red. Las propiedades setprop (incluidas algunas persistentes), el estado de Game Mode y ART no son restaurables con el snapshot. No recomendado para uso diario.\n\nSe guardará snapshot antes de continuar.\n\nPasos incluidos:\n• ${actions.joinToString("\n• ")}"
+                "Esto no realiza overclock de CPU/GPU. Intenta modificar ajustes de usuario y propiedades debug; muchos pueden ser ignorados o no estar soportados. Puede aumentar consumo/temperatura y alterar ahorro de energía, Doze, límites reportados, procesos, sincronización y red. No hay snapshot ni rollback automático; varios ajustes persisten al reiniciar. Usa restauración manual si necesitas volver atrás. No recomendado para uso diario.\n\nPasos incluidos:\n• ${actions.joinToString("\n• ")}"
             )
-            .setPositiveButton("Guardar snapshot y aplicar") { _, _ ->
+            .setPositiveButton("Aplicar sin rollback") { _, _ ->
                 runWrite(
                     "Full OC / Boost EXTREMO",
-                    refreshRatePrefix() + script,
+                    script,
                     "Perfil experimental solicitado explícitamente.",
-                    snapshotBefore = true,
-                    autoRollback = false,
                     confirmed = true
                 )
             }
@@ -691,41 +684,23 @@ class MainActivity : Activity() {
     }
 
     private fun bestEffortScript(vararg commands: String): String {
-        return commands.joinToString("\n") { command ->
-            "echo \"> $command\"; $command 2>&1; rc=${'$'}?; echo \"[exit:${'$'}rc]\""
-        } + "\necho 'El perfil intentó todos los pasos; comprueba cada código y el estado real.'\nexit 0"
+        return ShellSafety.bestEffortScript(commands.toList())
     }
 
-    private fun refreshRatePrefix(): String =
-        """
-            if dumpsys display 2>/dev/null | grep -qi 120; then
-              settings put system peak_refresh_rate 120.0
-              echo "[refresh peak exit:${'$'}?]"
-              settings put system min_refresh_rate 120.0
-              echo "[refresh min exit:${'$'}?]"
-            else
-              echo '[omitido] El display no anunció 120 Hz'
-            fi
-        """.trimIndent() + "\n"
-
     private fun set1080Mode() {
-        confirmWithSnapshot(
+        runWrite(
             "Modo 1080p",
-            "Establece override de pantalla 1080x2400 y densidad 400 dpi. Puede cambiar el tamaño de UI o causar incompatibilidades. Se guarda el estado actual para restauración.",
+            "Establece override de pantalla 1080x2400 y densidad 400 dpi. Puede cambiar el tamaño de UI o causar incompatibilidades. No se guarda el estado previo; usa «Restaurar resolución nativa» para quitar el override.",
             "wm size 1080x2400 && wm density 400"
         )
     }
 
     private fun restoreResolution() {
-        confirmWithSnapshot(
+        runWrite(
             "Restaurar resolución nativa",
             "Elimina los overrides de tamaño y densidad administrados; el sistema vuelve a los valores físicos.",
             "wm size reset && wm density reset"
         )
-    }
-
-    private fun confirmWithSnapshot(title: String, warning: String, script: String) {
-        runWrite(title, script, warning, snapshotBefore = true, autoRollback = true)
     }
 
     private fun askGamePackage() {
@@ -739,37 +714,36 @@ class MainActivity : Activity() {
             "GAME MODE / ANGLE · $pkg",
             listOf(
                 MenuAction("1  ·  Game Mode performance", {
-                    runWrite("Game Mode performance", "cmd game mode performance ${ShellSafety.quote(pkg)}", "Solicita el modo de rendimiento; el GameManager puede rechazarlo.", false, false)
+                    runWrite("Game Mode performance", "cmd game mode performance ${ShellSafety.quote(pkg)}", "Solicita el modo de rendimiento; el GameManager puede rechazarlo.")
                 }),
                 MenuAction("2  ·  Game Mode battery", {
-                    runWrite("Game Mode battery", "cmd game mode battery ${ShellSafety.quote(pkg)}", "Solicita el modo de batería para este paquete.", false, false)
+                    runWrite("Game Mode battery", "cmd game mode battery ${ShellSafety.quote(pkg)}", "Solicita el modo de batería para este paquete.")
                 }),
                 MenuAction("3  ·  Reset Game Mode de este paquete", {
-                    runWrite("Reset Game Mode", "cmd game reset ${ShellSafety.quote(pkg)}", "Restablece el modo al comportamiento predeterminado.", false, false)
+                    runWrite("Reset Game Mode", "cmd game reset ${ShellSafety.quote(pkg)}", "Restablece el modo al comportamiento predeterminado.")
                 }),
                 MenuAction("4  ·  Custom downscale + FPS", { askGameCustom(pkg) }),
                 MenuAction("5  ·  Asignar ANGLE al juego (conserva otras entradas)", {
-                    runWrite("Asignar ANGLE", angleMutationScript(pkg, "angle", false), "Actualiza solo la entrada de ANGLE de $pkg; el driver puede no ser compatible.", true)
+                    runWrite("Asignar ANGLE", angleMutationScript(pkg, "angle", false), "Actualiza solo la entrada de ANGLE de $pkg; el driver puede no ser compatible.")
                 }),
                 MenuAction("6  ·  Asignar driver OpenGL nativo", {
-                    runWrite("Asignar driver nativo", angleMutationScript(pkg, "native", false), "Actualiza solo la entrada de $pkg; el sistema puede ignorarla.", true)
+                    runWrite("Asignar driver nativo", angleMutationScript(pkg, "native", false), "Actualiza solo la entrada de $pkg; el sistema puede ignorarla.")
                 }),
                 MenuAction("7  ·  Quitar solo este paquete de la lista ANGLE", {
-                    runWrite("Quitar entrada ANGLE", angleMutationScript(pkg, null, false), "Elimina solo la entrada de $pkg y conserva las demás.", true)
+                    runWrite("Quitar entrada ANGLE", angleMutationScript(pkg, null, false), "Elimina solo la entrada de $pkg y conserva las demás.")
                 }),
                 MenuAction("8  ·  Limpiar toda la lista ANGLE", {
                     runWrite(
                         "Limpiar listas ANGLE",
                         "settings delete global angle_gl_driver_selection_pkgs; settings delete global angle_gl_driver_selection_values",
-                        "Elimina las dos listas globales ANGLE/Native de todos los paquetes.",
-                        true
+                        "Elimina las dos listas globales ANGLE/Native de todos los paquetes."
                     )
                 }),
                 MenuAction("9  ·  Ver modos / configuraciones del paquete", {
                     runRead("Game service: $pkg", "cmd game list-modes ${ShellSafety.quote(pkg)}; cmd game list-configs ${ShellSafety.quote(pkg)}; echo; settings get global angle_gl_driver_selection_pkgs; settings get global angle_gl_driver_selection_values")
                 }),
                 MenuAction("10  ·  Cerrar el paquete ahora", {
-                    runWrite("Forzar cierre", "am force-stop ${ShellSafety.quote(pkg)}", "Cierra el proceso seleccionado. El paquete puede perder trabajo no guardado.", false, false)
+                    runWrite("Forzar cierre", "am force-stop ${ShellSafety.quote(pkg)}", "Cierra el proceso seleccionado. El paquete puede perder trabajo no guardado.")
                 }),
                 MenuAction("Ayuda de Game Mode y listas ANGLE actuales", {
                     runRead(
@@ -795,20 +769,18 @@ class MainActivity : Activity() {
                     return@promptText
                 }
                 val overlay = "device_config get game_overlay ${ShellSafety.quote(pkg)}"
-                runRead("Comprobar rollback de Game Overlay", overlay) { probe ->
+                runRead("Comprobar soporte Game Overlay", overlay) { probe ->
                     val output = probe.output.trim()
                     if (probe.exitCode != 0 || output.contains("unknown command", true) ||
                         output.contains("not found", true) || output.isBlank()
                     ) {
-                        showOutput("No se aplicó", "No se pudo leer game_overlay; se cancela para no aplicar un cambio sin snapshot restaurable.", probe.exitCode)
+                        showOutput("No se aplicó", "No se pudo leer game_overlay; se cancela porque no se pudo comprobar que el sistema expone esta configuración.", probe.exitCode)
                     } else {
                         val args = if (fps.isBlank()) "--downscale $scale" else "--downscale $scale --fps $fps"
                         runWrite(
                             "Downscale / FPS",
                             "cmd game set $args ${ShellSafety.quote(pkg)}",
-                            "Solicita un overlay específico del sistema para $pkg; el comando depende de la versión Android/OEM.",
-                            snapshotBefore = true,
-                            snapshotPackage = pkg
+                            "Solicita un overlay específico del sistema para $pkg; el comando depende de la versión Android/OEM."
                         )
                     }
                 }
@@ -868,7 +840,7 @@ class MainActivity : Activity() {
                     )
                 }),
                 MenuAction("1  ·  Trim caches", {
-                    runWrite("Trim caches", "cmd package trim-caches 1073741824", "Solicita a Android liberar hasta 1 GiB de cachés; no borra datos personales.", false, false)
+                    runWrite("Trim caches", "cmd package trim-caches 1073741824", "Solicita a Android liberar hasta 1 GiB de cachés; no borra datos personales.")
                 }),
                 MenuAction("2  ·  Suspender un paquete", { askPackageOperation(true) }),
                 MenuAction("3  ·  Reanudar paquete suspendido", { askPackageOperation(false) }),
@@ -883,7 +855,7 @@ class MainActivity : Activity() {
             requirePackage(value) { pkg ->
                 val command = if (shouldSuspend) "cmd package suspend --user 0 ${ShellSafety.quote(pkg)}" else "cmd package unsuspend --user 0 ${ShellSafety.quote(pkg)}"
                 val warning = if (shouldSuspend) "Puede dejar de recibir alarmas y notificaciones. Se afecta únicamente a $pkg." else "Reanuda únicamente el paquete $pkg."
-                runWrite(if (shouldSuspend) "Suspender paquete" else "Reanudar paquete", command, warning, false, false)
+                runWrite(if (shouldSuspend) "Suspender paquete" else "Reanudar paquete", command, warning)
             }
         }
     }
@@ -902,7 +874,7 @@ class MainActivity : Activity() {
                 AlertDialog.Builder(this)
                     .setTitle("Confirmar Game Mode por lote")
                     .setMessage(
-                        "La búsqueda por nombre puede omitir juegos o incluir apps que no lo son. Game Mode no ofrece un rollback portable del estado anterior; si un paso falla se intentará cmd game reset para los paquetes ya modificados.\n\n${packages.joinToString("\n")}"
+                        "La búsqueda por nombre puede omitir juegos o incluir apps que no lo son. No se guarda el modo previo; si un paso falla, cmd game reset intenta quitar overrides de los paquetes ya procesados, pero no restaura necesariamente su estado anterior.\n\n${packages.joinToString("\n")}"
                     )
                     .setPositiveButton("Aplicar a la lista") { _, _ ->
                         val commands = buildString {
@@ -916,9 +888,7 @@ class MainActivity : Activity() {
                         runWrite(
                             "Game Mode por lote",
                             commands,
-                            "Se aplicará solo a la lista mostrada. Si falla el lote, se intentará cmd game reset para todos los candidatos.",
-                            snapshotBefore = false,
-                            autoRollback = false
+                            "Se aplicará solo a la lista mostrada. Si falla el lote, se intentará quitar los overrides de los paquetes procesados; no se restaura necesariamente el modo previo."
                         )
                     }
                     .setNegativeButton("Cancelar", null)
@@ -928,6 +898,7 @@ class MainActivity : Activity() {
     }
 
     private fun verifyScript(): String {
+        val failureMarker = "status=1"
         fun settingCheck(namespace: String, key: String, expected: String): String {
             val expectedValue = ShellSafety.quote(expected)
             return """
@@ -936,6 +907,7 @@ class MainActivity : Activity() {
                   echo '[OK] $namespace/$key = ' "${'$'}actual"
                 else
                   echo '[NO] $namespace/$key = ' "${'$'}actual" '(esperado: $expected)'
+                  $failureMarker
                 fi
             """.trimIndent()
         }
@@ -946,20 +918,21 @@ class MainActivity : Activity() {
                   echo '[OK] $namespace/$key = eliminado'
                 else
                   echo '[NO] $namespace/$key = ' "${'$'}actual" '(esperado: null)'
+                  $failureMarker
                 fi
             """.trimIndent()
         fun propertyCheck(key: String, expected: String): String =
             """
                 actual=${'$'}(getprop $key)
-                if [ "${'$'}actual" = '$expected' ]; then echo '[OK] prop $key = ' "${'$'}actual"; else echo '[NO] prop $key = ' "${'$'}actual" '(esperado: $expected)'; fi
+                if [ "${'$'}actual" = '$expected' ]; then echo '[OK] prop $key = ' "${'$'}actual"; else echo '[NO] prop $key = ' "${'$'}actual" '(esperado: $expected)'; $failureMarker; fi
             """.trimIndent()
         fun deviceConfigCheck(namespace: String, key: String, expected: String): String =
             """
                 actual=${'$'}(device_config get $namespace $key 2>/dev/null)
-                if [ "${'$'}actual" = '$expected' ]; then echo '[OK] device_config $namespace/$key = ' "${'$'}actual"; else echo '[NO] device_config $namespace/$key = ' "${'$'}actual" '(esperado: $expected)'; fi
+                if [ "${'$'}actual" = '$expected' ]; then echo '[OK] device_config $namespace/$key = ' "${'$'}actual"; else echo '[NO] device_config $namespace/$key = ' "${'$'}actual" '(esperado: $expected)'; $failureMarker; fi
             """.trimIndent()
         fun dumpCheck(description: String, command: String, needle: String): String =
-            "if $command 2>/dev/null | grep -Fqi -- '${needle.replace("'", "'\\''")}'; then echo '[OK] $description'; else echo '[NO] $description'; fi"
+            "if $command 2>/dev/null | grep -Fqi -- '${needle.replace("'", "'\\''")}'; then echo '[OK] $description'; else echo '[NO] $description'; $failureMarker; fi"
 
         val energySettings = listOf(
             "low_power" to "0",
@@ -987,9 +960,10 @@ class MainActivity : Activity() {
             "mobile_data_always_on" to "0"
         )
         return """
+            status=0
             echo '--- [1/7] Control térmico y rendimiento ---'
             ${dumpCheck("override térmico activo", "dumpsys thermalservice", "IsStatusOverride: true")}
-            ${dumpCheck("fixed performance mode", "dumpsys power", "mFixedPerformanceModeEnabled=true")}
+            echo '[INFO] La ROM no expone una consulta para leer fixed performance mode.'
             ${settingCheck("global", "thermal_limit_refresh_rate", "0")}
             echo '--- [2/7] GPU / SkiaVK ---'
             ${settingCheck("global", "debug.hwui.renderer", "skiavk")}
@@ -1039,6 +1013,7 @@ class MainActivity : Activity() {
             settings get global angle_gl_driver_selection_pkgs
             settings get global angle_gl_driver_selection_values
             echo '[INFO] trim-caches / fstrim son acciones puntuales, sin flag persistente.'
+            exit ${'$'}status
         """.trimIndent()
     }
 
@@ -1088,7 +1063,7 @@ class MainActivity : Activity() {
     private fun factoryReset() {
         AlertDialog.Builder(this)
             .setTitle("Restaurar valores administrados")
-            .setMessage("Elimina/restablece los ajustes administrados, overrides de pantalla, modo térmico/potencia y Doze. No restaura ART, propiedades de sistema ni Game Mode. Se guardará snapshot antes de continuar.")
+            .setMessage("Elimina/restablece los ajustes administrados, overrides de pantalla, modo térmico/potencia y Doze. No restaura ART, propiedades persistentes ni Game Mode. No se guarda estado previo ni existe rollback. Reiniciar el teléfono no revierte necesariamente estos ajustes.")
             .setPositiveButton("Continuar") { _, _ ->
                 AlertDialog.Builder(this)
                     .setTitle("¿Limpiar también las listas ANGLE?")
@@ -1120,8 +1095,7 @@ class MainActivity : Activity() {
         runWrite(
             "Restaurar valores administrados",
             checkedShellScript(commands),
-            "Restaura solo los ajustes administrados que Android permita eliminar. No revierte ART, propiedades setprop ni Game Mode.",
-            snapshotBefore = true,
+            "Elimina solo ajustes administrados; no revierte ART, propiedades persistentes ni Game Mode.",
             confirmed = true
         )
     }
@@ -1142,7 +1116,7 @@ class MainActivity : Activity() {
             echo '--- display ---'; dumpsys display
             echo '--- SurfaceFlinger ---'; dumpsys SurfaceFlinger
             echo '--- GameManagerService ---'; cmd game help 2>&1; dumpsys game
-            echo '--- Package manager / ART ---'; cmd package help 2>&1; cmd package compile -h 2>&1; dumpsys package dexopt
+            echo '--- Package manager / ART ---'; cmd package help 2>&1 | grep -A 12 -i 'compile' || true
             echo '--- device_config / pm help ---'; device_config help 2>&1; pm help 2>&1
             echo '--- third-party packages ---'; pm list packages -3
             echo '--- thermal ---'; dumpsys thermalservice
@@ -1153,7 +1127,7 @@ class MainActivity : Activity() {
                 if [ -r "${'$'}d/${'$'}f" ]; then echo "${'$'}f:"; cat "${'$'}d/${'$'}f" 2>&1; fi
               done
             done
-            echo '--- gfxinfo / GPU ---'; dumpsys gfxinfo; getprop ro.hardware.vulkan; getprop debug.hwui.renderer; getprop vendor.gpu.type
+            echo '--- gfxinfo / GPU ---'; dumpsys gfxinfo ${ShellSafety.quote(BuildConfig.APPLICATION_ID)}; getprop ro.hardware.vulkan; getprop debug.hwui.renderer; getprop vendor.gpu.type
             echo '--- SELinux ---'; getenforce
             echo 'Read-only scan: no write probes were run.'
         """.trimIndent()
@@ -1183,229 +1157,12 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showSnapshotMenu() {
-        showPage(
-            "SNAPSHOT / RESTORE / DIFF",
-            listOf(
-                MenuAction("1  ·  Capturar estado actual", ::captureManualSnapshot),
-                MenuAction("2  ·  Restaurar último snapshot", ::restoreLatestSnapshot),
-                MenuAction("3  ·  Diff: snapshot vs estado actual", ::diffSnapshot),
-                MenuAction("Información sobre restauración", {
-                    showOutput(
-                        "Límites del snapshot",
-                        "El snapshot local guarda los ajustes Android consultados, los overrides de tamaño/densidad y, cuando corresponde, game_overlay. No captura ni revierte propiedades setprop, ART, estado Game Mode, acciones temporales, ni ajustes que Shizuku/Android rechacen. Los valores de snapshot se guardan dentro del almacenamiento privado de esta app.",
-                        0
-                    )
-                })
-            ),
-            ::showHome
+    private fun showRestartInfo() {
+        showOutput(
+            "Cambios y reinicio",
+            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nNo se guarda un snapshot ni hay rollback automático. Para revertir cambios de pantalla usa «Restaurar resolución nativa» (opción 4). Para quitar los ajustes administrados usa «Restaurar valores administrados» (opción 8); revisa la confirmación y elige si quieres limpiar ANGLE. Las propiedades setprop, ART, Game Mode y acciones puntuales requieren su mecanismo específico.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
+            0
         )
-    }
-
-    private fun captureManualSnapshot() {
-        ensureAuthorized {
-            ensureShellService {
-                worker.execute {
-                    try {
-                        val snapshot = captureAndSaveSnapshot()
-                        runOnUiThread {
-                            showOutput("Snapshot guardado", "Snapshot local actualizado.\n${snapshot.getString("createdAt")}", 0)
-                        }
-                    } catch (error: Exception) {
-                        runOnUiThread { showOutput("Error de snapshot", error.message ?: "No se pudo capturar.", 1) }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun restoreLatestSnapshot() {
-        if (!getFileStreamPath(SNAPSHOT_FILE).exists()) {
-            showOutput("No hay snapshot", "Captura primero el estado actual desde esta app.", 1)
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Restaurar último snapshot")
-            .setMessage("Se aplicarán los valores guardados para ajustes administrados, overrides de pantalla y game_overlay si está presente. Cada escritura puede ser rechazada por Android.")
-            .setPositiveButton("Restaurar") { _, _ ->
-                ensureAuthorized {
-                    ensureShellService {
-                        worker.execute {
-                            try {
-                                val snapshot = JSONObject(openFileInput(SNAPSHOT_FILE).bufferedReader().use { it.readText() })
-                                val result = restoreSnapshot(snapshot)
-                                runOnUiThread { showOutput("Restauración", result.output, result.exitCode) }
-                            } catch (error: Exception) {
-                                runOnUiThread { showOutput("Error de restauración", error.message ?: "Snapshot inválido.", 1) }
-                            }
-                        }
-                    }
-                }
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
-    }
-
-    private fun diffSnapshot() {
-        if (!getFileStreamPath(SNAPSHOT_FILE).exists()) {
-            showOutput("No hay snapshot", "Captura primero el estado actual desde esta app.", 1)
-            return
-        }
-        ensureAuthorized {
-            ensureShellService {
-                worker.execute {
-                    try {
-                        val saved = JSONObject(openFileInput(SNAPSHOT_FILE).bufferedReader().use { it.readText() })
-                        val savedEntries = saved.getJSONArray("entries")
-                        val gamePackage = (0 until savedEntries.length())
-                            .asSequence()
-                            .map { savedEntries.getJSONObject(it) }
-                            .firstOrNull { it.optString("type") == "G" }
-                            ?.optString("package")
-                            ?.takeIf { ShellSafety.isValidPackageName(it) }
-                        val current = captureSnapshot(gamePackage)
-                        val before = entriesByIdentity(savedEntries)
-                        val after = entriesByIdentity(current.getJSONArray("entries"))
-                        val keys = (before.keys + after.keys).toSortedSet()
-                        val differences = keys.filter { before[it] != after[it] }.joinToString("\n") { key ->
-                            "$key\n  snapshot: ${before[key] ?: "(ausente)"}\n  actual:   ${after[key] ?: "(ausente)"}"
-                        }.ifBlank { "No se encontraron diferencias en los valores capturados." }
-                        runOnUiThread { showOutput("Diff de snapshot", differences, 0) }
-                    } catch (error: Exception) {
-                        runOnUiThread { showOutput("Error de diff", error.message ?: "No se pudo comparar.", 1) }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun entriesByIdentity(entries: JSONArray): Map<String, String> {
-        val result = mutableMapOf<String, String>()
-        for (index in 0 until entries.length()) {
-            val entry = entries.getJSONObject(index)
-            result[entryIdentity(entry)] = entry.getString("value")
-        }
-        return result
-    }
-
-    private fun entryIdentity(entry: JSONObject): String =
-        listOf("type", "namespace", "key", "package")
-            .mapNotNull { key -> entry.optString(key).takeIf { it.isNotBlank() } }
-            .joinToString("/")
-
-    private fun captureAndSaveSnapshot(packageName: String? = null): JSONObject {
-        val snapshot = captureSnapshot(packageName)
-        openFileOutput(SNAPSHOT_FILE, MODE_PRIVATE).use { it.write(snapshot.toString(2).toByteArray(Charsets.UTF_8)) }
-        return snapshot
-    }
-
-    private fun captureSnapshot(packageName: String?): JSONObject {
-        val commands = managedSettings.map { (namespace, key) ->
-            """
-                v=$(settings get $namespace $key 2>/dev/null)
-                [ "${'$'}v" = null ] && v=_NULL_
-                printf 'S|$namespace|$key|%s\n' "${'$'}v"
-            """.trimIndent()
-        }.toMutableList()
-        managedDeviceConfig.forEach { (namespace, key) ->
-            commands += """
-                v=$(device_config get $namespace $key 2>/dev/null)
-                [ "${'$'}v" = null ] && v=_NULL_
-                printf 'D|$namespace|$key|%s\n' "${'$'}v"
-            """.trimIndent()
-        }
-        commands += """
-            v=$(wm size 2>/dev/null | sed -n 's/^Override size: //p')
-            [ -z "${'$'}v" ] && v=_RESET_
-            printf 'M|size||%s\n' "${'$'}v"
-            v=$(wm density 2>/dev/null | sed -n 's/^Override density: //p')
-            [ -z "${'$'}v" ] && v=_RESET_
-            printf 'M|density||%s\n' "${'$'}v"
-        """.trimIndent()
-        if (packageName != null && ShellSafety.isValidPackageName(packageName)) {
-            val quoted = ShellSafety.quote(packageName)
-            commands += """
-                v=$(device_config get game_overlay $quoted 2>/dev/null)
-                [ "${'$'}v" = null ] && v=_NULL_
-                printf 'G|$packageName||%s\n' "${'$'}v"
-            """.trimIndent()
-        }
-        val result = executeShell(commands.joinToString("\n"))
-        if (result.exitCode != 0) throw IllegalStateException("Falló la captura de estado: ${result.output}")
-        val entries = JSONArray()
-        result.output.lineSequence().forEach { line ->
-            val parts = line.split("|", limit = 4)
-            if (parts.size == 4) {
-                val entry = JSONObject().put("type", parts[0]).put("value", parts[3])
-                when (parts[0]) {
-                    "S" -> entry.put("namespace", parts[1]).put("key", parts[2])
-                    "D" -> entry.put("namespace", parts[1]).put("key", parts[2])
-                    "M" -> entry.put("key", parts[1])
-                    "G" -> entry.put("package", parts[1])
-                }
-                entries.put(entry)
-            }
-        }
-        if (entries.length() < managedSettings.size + managedDeviceConfig.size + 2) {
-            throw IllegalStateException("Snapshot incompleto: ${entries.length()} de ${managedSettings.size + managedDeviceConfig.size + 2} valores leídos.")
-        }
-        return JSONObject()
-            .put("createdAt", System.currentTimeMillis())
-            .put("entries", entries)
-    }
-
-    private fun restoreSnapshot(snapshot: JSONObject): ShellResult {
-        val entries = snapshot.getJSONArray("entries")
-        val commands = mutableListOf<String>()
-        for (index in 0 until entries.length()) {
-            val entry = entries.getJSONObject(index)
-            val value = entry.getString("value")
-            when (entry.getString("type")) {
-                "S" -> {
-                    val namespace = entry.getString("namespace")
-                    val key = entry.getString("key")
-                    if (namespace !in setOf("system", "secure", "global") ||
-                        !Regex("[A-Za-z0-9_.]+").matches(key)
-                    ) continue
-                    commands += if (value == "_NULL_") {
-                        "settings delete $namespace $key"
-                    } else {
-                        "settings put $namespace $key ${ShellSafety.quote(value)}"
-                    }
-                }
-                "D" -> {
-                    val namespace = entry.getString("namespace")
-                    val key = entry.getString("key")
-                    if (namespace !in setOf("activity_manager") ||
-                        !Regex("[A-Za-z0-9_.]+").matches(key)
-                    ) continue
-                    commands += if (value == "_NULL_") {
-                        "device_config delete $namespace $key"
-                    } else {
-                        "device_config put $namespace $key ${ShellSafety.quote(value)}"
-                    }
-                }
-                "M" -> {
-                    val key = entry.getString("key")
-                    if (key == "size") {
-                        commands += if (value == "_RESET_") "wm size reset" else if (Regex("\\d+x\\d+").matches(value)) "wm size $value" else continue
-                    } else if (key == "density") {
-                        commands += if (value == "_RESET_") "wm density reset" else if (Regex("\\d+").matches(value)) "wm density $value" else continue
-                    }
-                }
-                "G" -> {
-                    val pkg = entry.getString("package")
-                    if (!ShellSafety.isValidPackageName(pkg)) continue
-                    commands += if (value == "_NULL_") {
-                        "device_config delete game_overlay ${ShellSafety.quote(pkg)}"
-                    } else {
-                        "device_config put game_overlay ${ShellSafety.quote(pkg)} ${ShellSafety.quote(value)}"
-                    }
-                }
-            }
-        }
-        if (commands.isEmpty()) return ShellResult(1, "El snapshot no contenía registros restaurables.")
-        return executeShell(checkedShellScript(commands))
     }
 
     private fun checkedShellScript(commands: List<String>): String =
@@ -1435,7 +1192,6 @@ class MainActivity : Activity() {
     companion object {
         private const val PERMISSION_REQUEST = 7421
         private const val SHELL_UID = 2000
-        private const val SNAPSHOT_FILE = "latest_snapshot.json"
         private const val OUTPUT_LIMIT = 180_000
         private const val SERVICE_BIND_TIMEOUT_MILLIS = 15_000L
         private const val REPORT_EXPORT_REQUEST = 7422

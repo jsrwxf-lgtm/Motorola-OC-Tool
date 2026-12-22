@@ -1,4 +1,4 @@
-# Seguridad, permisos y límites
+# Seguridad, permisos y restauración manual
 
 ## Modelo de privilegios
 
@@ -14,30 +14,19 @@ Shizuku iniciado como root (UID 0) no cumple el requisito y se rechaza. Que Shiz
 
 ## Ejecución de comandos
 
-El UserService ejecuta scripts con `sh -c`, combina salida estándar/error, limita la salida capturada a 180.000 bytes y termina la espera tras 60 segundos. La app informa el código de salida; algunos perfiles son “best effort” y pueden continuar aunque un comando individual falle.
+El UserService ejecuta scripts con `sh -c`, combina salida estándar/error, limita la salida capturada a 180.000 bytes y termina la espera tras 60 segundos. La app informa el código de salida; los perfiles “best effort” intentan todos sus pasos y devuelven error si alguno falla.
 
 Los nombres de paquete se validan antes de incorporarlos a comandos. Los valores dinámicos de shell se entrecomillan. Las pruebas unitarias cubren la validación del paquete y casos de quoting con comillas/metacaracteres.
 
-## Límites de los snapshots
+## Sin snapshots ni rollback
 
-El snapshot no es una copia completa del dispositivo ni una transacción atómica. Conserva claves seleccionadas, no cualquier cambio de cualquier comando:
+La app no guarda una copia del estado previo y no hace rollback automático si un comando falla. Cada escritura requiere confirmación y muestra salida/código, pero el sistema puede aceptar solo parte de una secuencia.
 
-- `settings`: las claves incluidas en `managedSettings` dentro de `MainActivity`;
-- `device_config`: `activity_manager/max_phantom_processes` y `activity_manager/bg_current_drain_monitor_enabled`;
-- overrides `wm size` y `wm density`;
-- un `game_overlay` solo cuando la operación entrega el paquete correspondiente.
+Reiniciar no revierte necesariamente los cambios. Ajustes `settings`, `device_config`, las listas ANGLE y overrides `wm size`/`wm density` pueden persistir. Algunas propiedades temporales y estados de servicio sí pueden volver a su valor inicial.
 
-La restauración puede fallar si la ROM rechaza la escritura, una clave dejó de existir o el comando no está soportado. Algunas operaciones intentan rollback al fallar, pero un rollback también puede fallar. La app presenta el resultado de ambas operaciones.
+La opción 4 elimina los overrides de tamaño y densidad. La opción 8 elimina el conjunto limitado de ajustes administrados por la app y permite decidir por separado si limpia las listas ANGLE. No es un restablecimiento universal: propiedades `setprop`, estado de Game Mode, overlays, ART y acciones puntuales requieren su propio mecanismo. Revisa la opción 6 antes y después de cualquier restauración; los comandos que Android/OEM no soporta pueden fallar.
 
-No se restauran de forma portable:
-
-- propiedades establecidas con `setprop`, incluidas propiedades persistentes;
-- estado previo de Game Mode;
-- estado/compilación ART;
-- acciones puntuales como cerrar una app o recortar cachés;
-- cualquier ajuste fuera de las listas capturadas.
-
-El menú “Restaurar valores administrados” no restaura un backup universal. Conserva las listas ANGLE salvo que el usuario confirme limpiarlas.
+En la ROM probada del Moto G86, `cmd power` ofrece el setter de fixed performance mode pero no una consulta de lectura; la opción 6 informa esa limitación en vez de dar un estado falso.
 
 ## Riesgos del perfil Boost
 
@@ -48,6 +37,6 @@ Game Mode, ANGLE, `speed`, downscale y FPS dependen de la versión de Android y 
 ## Privacidad
 
 - No se requiere conexión de red para ejecutar funciones del dispositivo.
-- Los snapshots y reportes quedan en almacenamiento privado de la app hasta que el usuario los exporta.
+- Los reportes quedan en almacenamiento privado de la app hasta que el usuario los exporta.
 - El reporte puede contener propiedades del dispositivo, ajustes y nombres de paquetes instalados.
-- Desinstalar o borrar datos elimina snapshots/reportes privados, pero no revierte cambios que ya se aplicaron al sistema.
+- Desinstalar o borrar datos elimina reportes privados, pero no revierte cambios que ya se aplicaron al sistema.
