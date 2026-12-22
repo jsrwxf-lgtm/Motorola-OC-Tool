@@ -1,0 +1,85 @@
+# Arquitectura y desarrollo
+
+## Estructura
+
+```text
+app/
+  src/main/
+    AndroidManifest.xml
+    aidl/com/jsrwxf/motog86control/IShellService.aidl
+    java/com/jsrwxf/motog86control/
+      MainActivity.kt
+      ShellSafety.kt
+      ShellUserService.kt
+    res/
+  src/test/java/com/jsrwxf/motog86control/ShellSafetyTest.kt
+docs/
+```
+
+- `MainActivity` implementa el menú, estado de Shizuku, confirmaciones, consultas, operaciones y snapshots.
+- `IShellService.aidl` define el Binder del UserService. Sus IDs de transacción explícitos deben permanecer coherentes con el contrato de Shizuku, incluido `destroy`.
+- `ShellUserService` ejecuta scripts mediante `sh`, espera hasta 60 segundos y devuelve JSON con código de salida y salida limitada.
+- `ShellSafety` valida nombres de paquete y escapa valores de shell.
+- El manifest declara el provider requerido por Shizuku; el módulo depende de `dev.rikka.shizuku:api` y `dev.rikka.shizuku:provider`.
+
+## Flujo de una operación
+
+1. La UI solicita confirmación cuando la operación escribe.
+2. `ensureAuthorized` comprueba Binder, permiso y UID 2000.
+3. `ensureShellService` enlaza el UserService con `Shizuku.bindUserService`.
+4. Las consultas ejecutan el script y muestran el resultado.
+5. Las escrituras capturan snapshot cuando está habilitado; las operaciones compatibles intentan rollback ante error.
+
+No añadas ejecución de comandos al inicio de la app ni aceptes UID root como fallback.
+
+## Requisitos y tareas
+
+- JDK 17.
+- Android SDK Platform 37 (Android 17) y Android Build Tools compatibles.
+- Android Gradle Plugin 9.5.3.
+- Gradle Wrapper 9.6.0.
+
+En Windows PowerShell:
+
+```powershell
+.\gradlew.bat test
+.\gradlew.bat assembleDebug
+.\gradlew.bat assembleRelease
+```
+
+En macOS/Linux:
+
+```sh
+./gradlew test
+./gradlew assembleDebug
+./gradlew assembleRelease
+```
+
+Las pruebas JVM están en `app/src/test`. Requieren dependencias de Maven en la primera ejecución. Para validar integración real hace falta un dispositivo con Shizuku iniciado como UID 2000, la autorización concedida y Android SDK/ADB; los tests JVM no ejecutan comandos del teléfono.
+
+## Firma local
+
+El release se firma si existe `~/.android/motog86-control-release.properties` con estas claves:
+
+```properties
+storeFile=/ruta/privada/a/keystore.p12
+storePassword=REEMPLAZAR
+keyAlias=REEMPLAZAR
+keyPassword=REEMPLAZAR
+```
+
+En Windows usa rutas con `/` en el archivo de propiedades, por ejemplo `C:/Users/usuario/.android/keystore.p12`. Mantén el keystore y sus contraseñas fuera de Git y con copia de respaldo. Perder el certificado impide firmar actualizaciones que Android acepte sobre la instalación existente. Si el archivo no está presente, `assembleRelease` genera un APK sin firmar; si está incompleto, Gradle falla explícitamente.
+
+El artefacto está en `app/build/outputs/apk/release/app-release.apk`. La versión de Android (`versionCode`/`versionName`) se configura en `app/build.gradle.kts` y es independiente del tag de GitHub.
+
+## Publicación
+
+La release pública actual es [v0.1](https://github.com/jsrwxf-lgtm/apps-android/releases/tag/v0.1). Para una publicación posterior:
+
+1. Incrementa `versionCode` y actualiza `versionName`.
+2. Ejecuta tests y `assembleRelease`; valida firma/alineación del APK.
+3. Crea un tag de release en el commit que contiene ese código.
+4. Adjunta el APK firmado y el código fuente de ese mismo commit.
+5. Conserva la clave de firma; no la adjuntes a la release ni al repositorio.
+
+La release `v0.1` contiene APK `versionName 1.1`, `versionCode 2`; el archivo de fuente se genera desde el commit etiquetado y no incluye cachés/build outputs ni secretos locales.
