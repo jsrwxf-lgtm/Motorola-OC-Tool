@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -152,6 +153,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        showHome()
     }
 
     @Deprecated("Use the system document picker result")
@@ -711,8 +717,8 @@ class MainActivity : Activity() {
     private fun applyDisplayMode(width: Int, height: Int, density: Int) {
         runWrite(
             "Resolución ${width}×$height @ $density dpi",
-            "Aplica el tamaño y la densidad elegidos y verifica ambos valores. Si no se aplican correctamente, intenta quitar los overrides. Puedes restaurar la resolución nativa desde este menú.",
-            DisplayModePlan.applyScript(width, height, density)
+            DisplayModePlan.applyScript(width, height, density),
+            "Aplica el tamaño y la densidad elegidos y verifica ambos valores. Si no se aplican correctamente, intenta quitar los overrides. Puedes restaurar la resolución nativa desde este menú."
         )
     }
 
