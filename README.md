@@ -1,6 +1,6 @@
 # Moto G86 Control
 
-Aplicación Android nativa para llevar al teléfono el menú de `BoostG86Power.bat`. Conserva el flujo principal **0–10** e incorpora submenús de resolución de pantalla, compilación ART, Game Mode/ANGLE, paquetes, diagnósticos y restauración manual.
+Aplicación Android nativa para gestionar opciones de rendimiento, resolución de pantalla, compilación ART, Game Mode/ANGLE, paquetes, diagnósticos y restauración manual en dispositivos compatibles.
 
 ## Inicio rápido
 
