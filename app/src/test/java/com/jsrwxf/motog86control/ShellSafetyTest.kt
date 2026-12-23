@@ -78,6 +78,23 @@ class ShellSafetyTest {
             commands.filter { it.startsWith("device_config delete") }.toSet()
         )
         assertTrue(commands.contains("setprop persist.traced.enable 1"))
+        assertEquals(
+            setOf(
+                "setprop debug.hwui.renderer ''",
+                "setprop debug.renderengine.backend ''",
+                "setprop debug.hwui.use_vulkan ''",
+                "setprop debug.egl.profiler ''",
+                "setprop debug.hwui.profile ''",
+                "setprop debug.hwui.disable_vsync ''",
+                "setprop debug.cpurend.vsync ''",
+                "setprop debug.egl.swapinterval ''",
+                "setprop debug.sf.latch_unsignaled ''",
+                "setprop debug.sf.auto_latch_unsignaled ''",
+                "setprop debug.sf.disable_backpressure ''",
+                "setprop debug.sf.enable_gl_backpressure ''"
+            ),
+            commands.filter { it.startsWith("setprop debug.") }.toSet()
+        )
         assertTrue(commands.contains("wm size reset"))
         assertTrue(commands.contains("wm density reset"))
         assertFalse(commands.any { it.contains("cmd package compile") })

@@ -40,12 +40,28 @@ internal object RestorationPlan {
         "activity_manager" to "bg_current_drain_monitor_enabled"
     )
 
+    private val managedRuntimeProperties = listOf(
+        "debug.hwui.renderer",
+        "debug.renderengine.backend",
+        "debug.hwui.use_vulkan",
+        "debug.egl.profiler",
+        "debug.hwui.profile",
+        "debug.hwui.disable_vsync",
+        "debug.cpurend.vsync",
+        "debug.egl.swapinterval",
+        "debug.sf.latch_unsignaled",
+        "debug.sf.auto_latch_unsignaled",
+        "debug.sf.disable_backpressure",
+        "debug.sf.enable_gl_backpressure"
+    )
+
     fun commands(clearAngle: Boolean): List<String> = buildList {
         addAll(
             managedSettings
                 .map { (namespace, key) -> "settings delete $namespace $key" }
         )
         addAll(managedDeviceConfig.map { (namespace, key) -> "device_config delete $namespace $key" })
+        addAll(managedRuntimeProperties.map { "setprop $it ''" })
         add("setprop persist.traced.enable 1")
         add("wm size reset")
         add("wm density reset")
