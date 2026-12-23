@@ -22,7 +22,6 @@
 | 7 · Restaurar configuraciones normales (sin ART) | Restablece los ajustes persistentes de la opción 1, la resolución/densidad y los modos térmico/potencia/Doze. ART y Game Mode no se modifican. Solicita confirmación adicional para limpiar las listas ANGLE. |
 | 8 · Escaneo ADB | Genera un reporte de diagnóstico de solo lectura y permite elegir dónde exportarlo. Puede incluir propiedades del dispositivo, ajustes y paquetes instalados. |
 | 9 · Gestión de juegos, caché y suspensión | Lista paquetes de terceros, solicita trim de cachés, suspende/reanuda un paquete o aplica Game Mode performance a candidatos heurísticos. |
-| 10 · Reinicio y restauración manual | Explica qué cambios pueden persistir y qué opciones usar para retirarlos manualmente. |
 
 En resolución personalizada, ancho y alto deben estar entre 480 y 4096 píxeles y la densidad entre 120 y 800 dpi. Si el resultado no coincide con lo solicitado, la app informa el error e intenta quitar los overrides; la opción 5 del submenú restaura el tamaño físico.
 
@@ -47,7 +46,7 @@ Para downscale/FPS la app lee primero `game_overlay`; si no puede leerlo, cancel
 
 ## Restauración manual
 
-La app no guarda snapshots ni revierte automáticamente una secuencia fallida. Reiniciar el teléfono no elimina necesariamente valores de `settings`, `device_config`, listas ANGLE ni overrides de pantalla. La opción 7 restablece al valor predeterminado del sistema las claves persistentes gestionadas por la opción 1, quita los overrides de tamaño/densidad y activa `persist.traced.enable` con su valor normal (`1`). ART y Game Mode quedan intactos; las listas ANGLE se limpian solo si se confirma por separado. Esto no recupera valores personalizados anteriores ni garantiza limpiar propiedades temporales. Comprueba la salida de cada comando y usa la opción 5 para verificar el estado.
+La app no guarda snapshots ni revierte automáticamente una secuencia fallida. Reiniciar el teléfono no elimina necesariamente valores de `settings`, `device_config`, listas ANGLE ni overrides de pantalla. La opción 7 restablece al valor predeterminado del sistema las claves persistentes gestionadas por la opción 1, limpia sus propiedades gráficas `debug.*`, quita los overrides de tamaño/densidad y activa `persist.traced.enable` con su valor normal (`1`). ART y Game Mode quedan intactos; las listas ANGLE se limpian solo si se confirma por separado. Esto no recupera valores personalizados anteriores. Comprueba la salida de cada comando y usa la opción 5 para verificar el estado.
 
 ## Reportes
 

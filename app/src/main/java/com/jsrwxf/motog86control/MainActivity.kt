@@ -198,7 +198,6 @@ class MainActivity : Activity() {
                 MenuAction("7  ·  Restaurar configuraciones normales (sin ART)", ::factoryReset),
                 MenuAction("8  ·  Escaneo ADB completo y reporte timestamped", ::scanDevice),
                 MenuAction("9  ·  Gestión de juegos, caché y suspensión", ::showPackagesMenu),
-                MenuAction("10  ·  Reinicio y restauración manual", ::showRestartInfo),
                 MenuAction("0  ·  Salir", { finish() })
             )
         )
@@ -213,6 +212,13 @@ class MainActivity : Activity() {
         }
         scroll.addView(page)
         setContentView(scroll)
+        scroll.alpha = 0f
+        scroll.translationY = dp(12).toFloat()
+        scroll.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(220L)
+            .start()
 
         if (title.contains("\n")) {
             val header = LinearLayout(this).apply {
@@ -276,7 +282,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(18) })
         refreshStatus()
-        actions.forEach { item ->
+        actions.forEachIndexed { index, item ->
             val separator = item.title.indexOf('·')
             val number = if (separator > 0) item.title.substring(0, separator).trim() else ">"
             val label = if (separator > 0) item.title.substring(separator + 1).trim() else item.title
@@ -289,7 +295,23 @@ class MainActivity : Activity() {
                 isFocusable = true
                 foreground = getDrawable(android.R.drawable.list_selector_background)
                 contentDescription = label
-                setOnClickListener { item.action() }
+                alpha = 0f
+                translationY = dp(10).toFloat()
+                setOnClickListener {
+                    animate()
+                        .scaleX(0.97f)
+                        .scaleY(0.97f)
+                        .setDuration(70L)
+                        .withEndAction {
+                            animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(100L)
+                                .withEndAction { item.action() }
+                                .start()
+                        }
+                        .start()
+                }
             }
             val numberBadge = TextView(this).apply {
                 text = number
@@ -316,6 +338,13 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(9) })
+            card.postDelayed({
+                card.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(180L)
+                    .start()
+            }, index * 24L)
         }
         if (back != null) {
             page.addView(TextView(this).apply {
@@ -1217,14 +1246,6 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Cancelar", null)
             .show()
-    }
-
-    private fun showRestartInfo() {
-        showOutput(
-            "Cambios y reinicio",
-            "Reiniciar no revierte todos los cambios. Los valores de settings, device_config, listas ANGLE y overrides wm size/density pueden persistir al reiniciar. Algunas propiedades temporales y servicios sí vuelven a su valor inicial.\n\nLa opción 7 restablece al valor predeterminado del sistema los ajustes persistentes administrados por la opción 1, elimina los overrides de resolución/densidad y devuelve persist.traced.enable a 1. No recupera valores personalizados previos; ART y Game Mode permanecen intactos. ANGLE se limpia solo si lo confirmas. Las propiedades debug temporales y acciones puntuales pueden requerir una acción específica.\n\nComprueba el estado actual con «Verificar estado real» antes y después de restaurar.",
-            0
-        )
     }
 
     private fun checkedShellScript(commands: List<String>): String =

@@ -17,7 +17,6 @@ El menú principal reúne las operaciones del dispositivo:
 | 7 · Restaurar configuraciones normales | Restablece los ajustes persistentes administrados por el perfil, la pantalla y estados compatibles. |
 | 8 · Escaneo ADB | Genera y permite exportar un reporte de diagnóstico local. |
 | 9 · Gestión de juegos, caché y suspensión | Lista paquetes y ofrece acciones de caché, suspensión y Game Mode. |
-| 10 · Reinicio y restauración manual | Explica cómo retirar manualmente los cambios que pueden persistir. |
 
 Consulta la [guía de uso](docs/USER_GUIDE.md) para conocer cada opción, sus límites y resultados esperados.
 
@@ -28,7 +27,7 @@ Consulta la [guía de uso](docs/USER_GUIDE.md) para conocer cada opción, sus l�
 - Shizuku ejecutándose como **ADB shell (UID 2000)**. La app rechaza UID root.
 - Permiso de Shizuku concedido a Moto G86 Control.
 
-1. Instala [MotoG86Control-v1.1.apk](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.1) desde GitHub Releases.
+1. Instala [MotoG86Control-v1.5.apk](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.5) desde GitHub Releases.
 2. Inicia Shizuku siguiendo sus instrucciones. En Android 11 o posterior puede iniciarse en el teléfono mediante depuración inalámbrica, sin PC después de la configuración.
 3. Abre Moto G86 Control y concede el permiso cuando Shizuku lo solicite.
 4. Comprueba el acceso con **Verificar estado real** antes de aplicar cambios.
@@ -37,7 +36,7 @@ La app no inicia Shizuku, no obtiene privilegios por sí sola y no ejecuta coman
 
 ## Seguridad y restauración
 
-La app no guarda snapshots ni hace rollback automático. Reiniciar el teléfono no garantiza que se eliminen los ajustes persistentes. La opción **Restaurar configuraciones normales** restablece los valores predeterminados de las configuraciones persistentes administradas por la opción 1, elimina overrides de pantalla y normaliza los estados compatibles; no recupera valores personalizados anteriores ni modifica ART o Game Mode. La limpieza de listas ANGLE requiere confirmación aparte.
+La app no guarda snapshots ni hace rollback automático. Reiniciar el teléfono no garantiza que se eliminen los ajustes persistentes. La opción **Restaurar configuraciones normales** restablece los valores predeterminados de las configuraciones persistentes administradas por la opción 1, elimina overrides de pantalla y limpia también las propiedades gráficas `debug.*` del perfil; no recupera valores personalizados anteriores ni modifica ART o Game Mode. La limpieza de listas ANGLE requiere confirmación aparte.
 
 Los nombres Full OC / Boost Extremo describen un perfil experimental de software, no un overclock. Game Mode, ANGLE, ART, downscale y FPS pueden no estar disponibles en todas las ROM y no garantizan mejoras de rendimiento. Lee [Seguridad, permisos y restauración manual](docs/SAFETY_AND_RESTORATION.md) antes de aplicar cambios.
 
@@ -57,4 +56,4 @@ El proyecto usa `minSdk 26`, `compileSdk 37` y `targetSdk 37` (Android 17), JDK 
 .\gradlew.bat assembleRelease
 ```
 
-Para macOS/Linux usa `./gradlew`. El APK queda en `app/build/outputs/apk/release/`. La release [v1.1](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.1) incluye el APK firmado y el código fuente.
+Para macOS/Linux usa `./gradlew`. El APK queda en `app/build/outputs/apk/release/`. La release [v1.5](https://github.com/jsrwxf-lgtm/Motorola-OC-Tool/releases/tag/v1.5) incluye el APK firmado y el código fuente.
