@@ -1,0 +1,29 @@
+# Compilados y caché de Gradle/Android
+build/
+**/build/
+.gradle/
+.idea/
+.kotlin/
+captures/
+*.apk
+*.aab
+*.dex
+*.jar
+
+# Recursos gráficos y binarios (consumen miles de tokens inútiles)
+**/res/drawable*/
+**/res/mipmap*/
+**/res/font/
+**/res/raw/
+**/assets/
+*.png
+*.webp
+*.jpg
+*.ttf
+*.otf
+
+# Wrappers y archivos de bloqueo
+gradle/wrapper/
+gradlew
+gradlew.bat
+local.properties
