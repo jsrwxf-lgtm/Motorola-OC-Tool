@@ -1,0 +1,27 @@
+{
+    "files.exclude": {
+        "**/.git": true,
+        "**/.gradle": true,
+        "**/.kotlin": true,
+        "**/.idea": true,
+        "**/build": true,
+        "**/captures": true,
+        "**/outputs": true,
+        "**/.DS_Store": true
+    },
+    "search.exclude": {
+        "**/.git/**": true,
+        "**/.gradle/**": true,
+        "**/.kotlin/**": true,
+        "**/.idea/**": true,
+        "**/build/**": true,
+        "**/captures/**": true,
+        "**/outputs/**": true,
+        "**/*.apk": true,
+        "**/*.aab": true,
+        "**/*.dex": true,
+        "**/*.log": true
+    },
+    "search.useIgnoreFiles": true,
+    "search.useGlobalIgnoreFiles": true
+}
