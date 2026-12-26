@@ -12,15 +12,19 @@ app/
       DisplayModePlan.kt
       ShellSafety.kt
       ShellUserService.kt
+      ThemeManager.kt
     res/
   src/test/java/com/jsrwxf/motog86control/ShellSafetyTest.kt
+  src/test/java/com/jsrwxf/motog86control/ThemeManagerTest.kt
 docs/
 ```
 
 - `MainActivity` implementa el menú, estado de Shizuku, confirmaciones, consultas, operaciones y restauración manual.
+- El interruptor de modo oscuro se movió del menú principal al header de cada pantalla. El `iconTile` del header es clickeable para alternar el tema y muestra el estado visual actual; `ThemeManager.isDarkMode()` y `ThemeManager.toggleDarkMode()` mantienen la preferencia en `SharedPreferences`.
 - `IShellService.aidl` define el Binder del UserService. Sus IDs de transacción explícitos deben permanecer coherentes con el contrato de Shizuku, incluido `destroy`.
 - `ShellUserService` ejecuta scripts mediante `sh`, espera hasta 60 segundos y devuelve JSON con código de salida y salida limitada.
 - `ShellSafety` valida nombres de paquete y escapa valores de shell.
+- `ThemeManager` define los temas de color claro/oscuro (`ColoresTema`), la preferencia de modo oscuro persistente en `SharedPreferences` y el helper `tema()` usado por `MainActivity`. Sustituye los valores `Color.rgb()` hardcodeados que estaban repetidos en la UI por una única fuente de colores por tema (consolidación de redundancia de colores).
 - El manifest declara el provider requerido por Shizuku; el módulo depende de `dev.rikka.shizuku:api` y `dev.rikka.shizuku:provider`.
 
 ## Flujo de una operación

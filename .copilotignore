@@ -24,6 +24,4 @@ captures/
 
 # Wrappers y archivos de bloqueo
 gradle/wrapper/
-gradlew
-gradlew.bat
 local.properties

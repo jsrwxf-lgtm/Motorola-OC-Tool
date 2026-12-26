@@ -76,6 +76,8 @@ class MainActivity : Activity() {
     private var pendingReportExport: String? = null
     private var pendingReportPath: String? = null
 
+    private fun tema() = ThemeManager.colores(this)
+
     private val permissionListener = object : Shizuku.OnRequestPermissionResultListener {
         override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
             runOnUiThread {
@@ -198,6 +200,7 @@ class MainActivity : Activity() {
                 MenuAction("7  ·  Restaurar configuraciones normales (sin ART)", ::factoryReset),
                 MenuAction("8  ·  Escaneo ADB completo y reporte timestamped", ::scanDevice),
                 MenuAction("9  ·  Gestión de juegos, caché y suspensión", ::showPackagesMenu),
+
                 MenuAction("0  ·  Salir", { finish() })
             )
         )
@@ -208,7 +211,7 @@ class MainActivity : Activity() {
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(24))
-            setBackgroundColor(Color.rgb(247, 249, 248))
+            setBackgroundColor(tema().fondo)
         }
         scroll.addView(page)
         setContentView(scroll)
@@ -225,15 +228,21 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 0, 0, dp(18))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    ThemeManager.toggleDarkMode(this@MainActivity)
+                    showHome()
+                }
             }
             val iconTile = LinearLayout(this).apply {
                 gravity = Gravity.CENTER
-                background = roundedBackground(Color.rgb(0, 121, 101), dp(20).toFloat())
+                background = roundedBackground(tema().acento, dp(20).toFloat())
             }
             val iconSize = dp(72)
             val icon = ImageView(this).apply {
                 setImageResource(R.drawable.ic_launcher_foreground)
-                contentDescription = getString(R.string.app_name)
+                contentDescription = if (ThemeManager.isDarkMode(this@MainActivity)) "Modo oscuro activado" else "Modo claro activado"
                 setPadding(dp(8), dp(8), dp(8), dp(8))
             }
             iconTile.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize))
@@ -245,17 +254,25 @@ class MainActivity : Activity() {
                 text = title
                 textSize = 27f
                 typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                setTextColor(Color.rgb(24, 55, 49))
+                setTextColor(tema().textoPrincipal)
                 setLineSpacing(0f, 0.95f)
             }
             header.addView(titleText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val darkModeIndicator = TextView(this).apply {
+                text = if (ThemeManager.isDarkMode(this@MainActivity)) "● Modo oscuro" else "○ Modo claro"
+                textSize = 12f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(tema().textoSuave)
+                setPadding(dp(8), 0, 0, 0)
+            }
+            header.addView(darkModeIndicator)
             page.addView(header)
             page.addView(TextView(this).apply {
                 text = "HERRAMIENTAS DEL DISPOSITIVO"
                 textSize = 11f
                 letterSpacing = 0.12f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(Color.rgb(93, 119, 111))
+                setTextColor(tema().textoSuave)
                 setPadding(0, 0, 0, dp(8))
             })
         } else {
@@ -269,9 +286,9 @@ class MainActivity : Activity() {
         }
         status = TextView(this).apply {
             textSize = 13f
-            setTextColor(Color.rgb(43, 74, 66))
+            setTextColor(tema().textoSecundario)
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = roundedBackground(Color.WHITE, dp(16).toFloat(), Color.rgb(222, 233, 228))
+            background = roundedBackground(tema().superficie, dp(16).toFloat(), tema().borde)
             isClickable = true
             isFocusable = true
             contentDescription = "Estado de Shizuku. Toca para volver a comprobar."
@@ -290,7 +307,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
-                background = roundedBackground(Color.WHITE, dp(16).toFloat(), Color.rgb(226, 235, 231))
+                background = roundedBackground(tema().superficie, dp(16).toFloat(), tema().borde)
                 isClickable = true
                 isFocusable = true
                 foreground = getDrawable(android.R.drawable.list_selector_background)
@@ -319,20 +336,20 @@ class MainActivity : Activity() {
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 gravity = Gravity.CENTER
                 setTextColor(Color.rgb(0, 105, 87))
-                background = roundedBackground(Color.rgb(226, 243, 237), dp(12).toFloat())
+                background = roundedBackground(tema().superficieSecundario, dp(12).toFloat())
             }
             card.addView(numberBadge, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) })
             val labelText = TextView(this).apply {
                 text = label
                 textSize = 14f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(Color.rgb(34, 58, 52))
+                setTextColor(tema().textoPrincipal)
             }
             card.addView(labelText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             card.addView(TextView(this).apply {
                 text = "›"
                 textSize = 25f
-                setTextColor(Color.rgb(93, 119, 111))
+                setTextColor(tema().textoSuave)
             })
             page.addView(card, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -352,7 +369,7 @@ class MainActivity : Activity() {
                 textSize = 15f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(0, 105, 87))
+                setTextColor(tema().acentoSuave)
                 setPadding(dp(12), dp(16), dp(12), dp(16))
                 isClickable = true
                 isFocusable = true
