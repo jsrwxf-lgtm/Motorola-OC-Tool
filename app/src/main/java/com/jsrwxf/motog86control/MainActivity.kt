@@ -200,10 +200,7 @@ class MainActivity : Activity() {
                 MenuAction("7  ·  Restaurar configuraciones normales (sin ART)", ::factoryReset),
                 MenuAction("8  ·  Escaneo ADB completo y reporte timestamped", ::scanDevice),
                 MenuAction("9  ·  Gestión de juegos, caché y suspensión", ::showPackagesMenu),
-                MenuAction("D  ·  Modo oscuro: ${if (ThemeManager.isDarkMode(this)) "Activado" else "Desactivado"}", {
-                    ThemeManager.toggleDarkMode(this)
-                    showHome()
-                }),
+
                 MenuAction("0  ·  Salir", { finish() })
             )
         )
@@ -231,6 +228,12 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 0, 0, dp(18))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    ThemeManager.toggleDarkMode(this@MainActivity)
+                    showHome()
+                }
             }
             val iconTile = LinearLayout(this).apply {
                 gravity = Gravity.CENTER
@@ -239,7 +242,7 @@ class MainActivity : Activity() {
             val iconSize = dp(72)
             val icon = ImageView(this).apply {
                 setImageResource(R.drawable.ic_launcher_foreground)
-                contentDescription = getString(R.string.app_name)
+                contentDescription = if (ThemeManager.isDarkMode(this@MainActivity)) "Modo oscuro activado" else "Modo claro activado"
                 setPadding(dp(8), dp(8), dp(8), dp(8))
             }
             iconTile.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize))
@@ -255,6 +258,14 @@ class MainActivity : Activity() {
                 setLineSpacing(0f, 0.95f)
             }
             header.addView(titleText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val darkModeIndicator = TextView(this).apply {
+                text = if (ThemeManager.isDarkMode(this@MainActivity)) "● Modo oscuro" else "○ Modo claro"
+                textSize = 12f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(tema().textoSuave)
+                setPadding(dp(8), 0, 0, 0)
+            }
+            header.addView(darkModeIndicator)
             page.addView(header)
             page.addView(TextView(this).apply {
                 text = "HERRAMIENTAS DEL DISPOSITIVO"

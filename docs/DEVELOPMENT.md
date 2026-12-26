@@ -20,6 +20,7 @@ docs/
 ```
 
 - `MainActivity` implementa el menú, estado de Shizuku, confirmaciones, consultas, operaciones y restauración manual.
+- El interruptor de modo oscuro se movió del menú principal al header de cada pantalla. El `iconTile` del header es clickeable para alternar el tema y muestra el estado visual actual; `ThemeManager.isDarkMode()` y `ThemeManager.toggleDarkMode()` mantienen la preferencia en `SharedPreferences`.
 - `IShellService.aidl` define el Binder del UserService. Sus IDs de transacción explícitos deben permanecer coherentes con el contrato de Shizuku, incluido `destroy`.
 - `ShellUserService` ejecuta scripts mediante `sh`, espera hasta 60 segundos y devuelve JSON con código de salida y salida limitada.
 - `ShellSafety` valida nombres de paquete y escapa valores de shell.
