@@ -17,6 +17,7 @@ El menú principal reúne las operaciones del dispositivo:
 | 7 · Restaurar configuraciones normales | Restablece los ajustes persistentes administrados por el perfil, la pantalla y estados compatibles. |
 | 8 · Escaneo ADB | Genera y permite exportar un reporte de diagnóstico local. |
 | 9 · Gestión de juegos, caché y suspensión | Lista paquetes y ofrece acciones de caché, suspensión y Game Mode. |
+| D · Modo oscuro | Alterna entre tema claro y oscuro; la preferencia se guarda y persiste entre sesiones. |
 
 Consulta la [guía de uso](docs/USER_GUIDE.md) para conocer cada opción, sus límites y resultados esperados.
 

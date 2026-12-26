@@ -30,6 +30,9 @@ El submenú de resolución permite seleccionar presets 1080p, 900×2000 y 720×1
 
 En la ROM probada del Moto G86, `cmd power` ofrece el setter de fixed performance mode pero no una consulta de lectura; la opción 6 informa esa limitación en vez de dar un estado falso.
 
+### Nota: modo oscuro (opción D)
+El interruptor de modo oscuro solo escribe la preferencia de tema en `SharedPreferences` de la app (UI local). No ejecuta comandos shell, no modifica ajustes del sistema, no requiere Shizuku y no altera el modelo de privilegios ni la restauración. No tiene impacto de seguridad.
+
 ## Riesgos del perfil Boost
 
 “Full OC / Boost Extremo” **no hace overclock de CPU/GPU**. Intenta cambios de software que pueden ignorarse o ser incompatibles. Puede modificar ahorro de energía, Doze, scans de red, procesos en segundo plano, refresco, estadísticas y propiedades gráficas. Puede aumentar consumo o temperatura y afectar estabilidad, notificaciones o autonomía. No lo uses sin entender cada paso.

@@ -5,4 +5,7 @@ local.properties
 *.jks
 *.keystore
 *.p12
+PIPELINE.md
+.opencode/
 release-signing.properties
+/docs
